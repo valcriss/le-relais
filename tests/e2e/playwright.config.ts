@@ -5,6 +5,7 @@ const DB =
   'postgresql://relais_test:test-uniquement@127.0.0.1:55432/relais_test';
 const BACKEND_PORT = 3100;
 const FRONT_PORT = 4300;
+const AGENT_PORT = 3143;
 
 export default defineConfig({
   testDir: '.',
@@ -30,6 +31,7 @@ export default defineConfig({
       env: {
         TEST_DATABASE_URL: DB,
         E2E_BACKEND_PORT: String(BACKEND_PORT),
+        E2E_AGENT_PORT: String(AGENT_PORT),
         E2E_PUBLIC_URL: `http://localhost:${FRONT_PORT}`,
         MAILPIT_SMTP_URL: process.env['MAILPIT_SMTP_URL'] ?? 'smtp://127.0.0.1:51025',
       },
@@ -45,12 +47,12 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: /(auth|folders|continuity|referents)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents|agents)\..*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'mobile',
-      testIgnore: /(auth|folders|continuity|referents)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents|agents)\..*\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     // Parcours d'authentification réels : état partagé (base de test) → fichiers sérialisés.
@@ -78,6 +80,13 @@ export default defineConfig({
       name: 'referents',
       testMatch: /referents\..*\.spec\.ts/,
       dependencies: ['continuity'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // Lot 6 : même base de test → exécuté après les référents ; agent Go réel, fichiers synthétiques, boucle locale.
+    {
+      name: 'agents',
+      testMatch: /agents\..*\.spec\.ts/,
+      dependencies: ['referents'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],

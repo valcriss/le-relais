@@ -27,6 +27,12 @@ export interface Config {
   /** Taille maximale d'un document déposé, en octets. */
   maxUploadBytes: number;
   maxExportBytes: number;
+  /** Port de l'écoute HTTPS/mTLS des agents ; 0 = désactivée. */
+  agentPort: number;
+  /** URL publique de l'écoute des agents (communiquée à l'enrôlement). */
+  agentUrl: string;
+  /** Noms (DNS ou IP) inscrits au certificat serveur de l'écoute des agents. */
+  agentHosts: string[];
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -83,6 +89,27 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(maxExportMb) || maxExportMb < 1 || maxExportMb > 2048) {
     throw new Error('RELAIS_MAX_EXPORT_MB invalide');
   }
+  const agentPort = Number(env['RELAIS_AGENT_PORT'] ?? '8443');
+  if (!Number.isInteger(agentPort) || agentPort < 0 || agentPort > 65535) {
+    throw new Error('RELAIS_AGENT_PORT invalide');
+  }
+  const agentUrl =
+    env['RELAIS_AGENT_URL'] || `https://${new URL(publicUrl).hostname}:${agentPort || 8443}`;
+  let agentHost: string;
+  try {
+    agentHost = new URL(agentUrl).hostname;
+  } catch {
+    throw new Error('RELAIS_AGENT_URL invalide');
+  }
+  const agentHosts = [
+    ...new Set([
+      agentHost.replace(/^\[|\]$/g, ''),
+      ...(env['RELAIS_AGENT_HOSTS'] ?? '')
+        .split(',')
+        .map((h) => h.trim())
+        .filter(Boolean),
+    ]),
+  ];
   const smtpUrl =
     env['RELAIS_SMTP_URL_FILE'] || env['RELAIS_SMTP_URL']
       ? fromEnvOrFile(env, 'RELAIS_SMTP_URL')
@@ -108,5 +135,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     storageDir: env['RELAIS_STORAGE_DIR'] || '/var/lib/relais/files',
     maxUploadBytes: maxUploadMb * 1024 * 1024,
     maxExportBytes: maxExportMb * 1024 * 1024,
+    agentPort,
+    agentUrl,
+    agentHosts,
   };
 }

@@ -28,6 +28,7 @@ import { DocumentsSection } from './documents-section';
 import { GrantsSection } from './grants-section';
 import { MoveDialog, type MoveData } from './move.dialog';
 import { NewFolderDialog, type NewFolderData } from './new-folder.dialog';
+import { SourcesSection } from '../sources/sources-section';
 import { ProceduresSection } from './procedures-section';
 import { TemplateFieldsComponent } from './template-fields';
 
@@ -55,6 +56,7 @@ export const PRIORITY_LABELS: Record<FolderPriority, string> = {
     MarkdownComponent,
     PageHeaderComponent,
     ProceduresSection,
+    SourcesSection,
     TemplateFieldsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,6 +155,7 @@ export const PRIORITY_LABELS: Record<FolderPriority, string> = {
         >
       </p>
       <rl-documents-section [folderId]="f.id" />
+      <rl-sources-section [folderId]="f.id" />
       <rl-grants-section
         [folderId]="f.id"
         [isRoot]="f.rootId === f.id"

@@ -45,6 +45,11 @@ export default defineConfig({
         'src/modules/referents/application/trusted.service.ts': { lines: 100, branches: 100 },
         'src/modules/referents/application/directory.ts': { lines: 100, branches: 100 },
         'src/modules/referents/domain/tasks.ts': { lines: 100, branches: 100 },
+        // Agents : autorité de certification, authentification mTLS, courtier, sources et chemins : sécurité agent.
+        'src/modules/agents/application/**': { lines: 100, branches: 100 },
+        'src/modules/agents/domain/**': { lines: 100, branches: 100 },
+        'src/modules/agents/presentation/agent-server.ts': { lines: 100, branches: 100 },
+        'src/modules/agents/compose.ts': { lines: 100, branches: 100 },
       },
     },
   },

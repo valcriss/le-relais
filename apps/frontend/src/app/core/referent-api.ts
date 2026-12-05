@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import type {
   ComplementaryTaskInput,
+  FileSourceView,
+  RemoteListing,
   DashboardView,
   DirectoryEntry,
   DocumentSummary,
@@ -16,6 +18,7 @@ import type {
   TaskView,
 } from '@relais/contracts';
 import { firstValueFrom } from 'rxjs';
+import { sourceQuery, type SourceBrowserApi } from './agents-api';
 import { toProblem } from './api';
 
 const BASE = '/api/v1/referent';
@@ -30,7 +33,7 @@ export class ReferentStore {
 
 /** Client typé de l'espace référent (lot 5). Le jeton CSRF propre à la session est envoyé explicitement. */
 @Injectable({ providedIn: 'root' })
-export class ReferentApi {
+export class ReferentApi implements SourceBrowserApi {
   private readonly http = inject(HttpClient);
   private readonly store = inject(ReferentStore);
 
@@ -98,6 +101,13 @@ export class ReferentApi {
   documents = async (id: string) =>
     (await this.get<{ documents: DocumentSummary[] }>(`/folders/${seg(id)}/documents`)).documents;
   documentUrl = (id: string) => `${BASE}/documents/${seg(id)}/content`;
+  sources = async (id: string) =>
+    (await this.get<{ sources: FileSourceView[] }>(`/folders/${seg(id)}/sources`)).sources;
+  listing = (id: string, path: string) =>
+    this.get<RemoteListing>(`/sources/${seg(id)}/list${sourceQuery(path)}`);
+  contentUrl = (id: string, path: string, inline: boolean) =>
+    `${BASE}/sources/${seg(id)}/content${sourceQuery(path, inline)}`;
+  thumbUrl = (id: string, path: string) => `${BASE}/sources/${seg(id)}/thumb${sourceQuery(path)}`;
   search = (q: string) => this.get<SearchResults>(`/search?q=${seg(q)}`);
   directory = async () => (await this.get<{ people: DirectoryEntry[] }>('/directory')).people;
 

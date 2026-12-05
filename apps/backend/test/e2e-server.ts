@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { createDb } from '../src/db.js';
+import { buildAgentServer } from '../src/modules/agents/presentation/agent-server.js';
 import { composeContinuity } from '../src/modules/continuity/compose.js';
 import { smtpCourier } from '../src/modules/continuity/infrastructure/courier.js';
 import { AuditService } from '../src/modules/identity/application/audit.service.js';
@@ -29,6 +30,7 @@ if (!/^smtp:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(smtp)) {
 }
 const publicUrl = env['E2E_PUBLIC_URL'] ?? 'http://localhost:4300';
 const port = Number(env['E2E_BACKEND_PORT'] ?? '3100');
+const agentPort = Number(env['E2E_AGENT_PORT'] ?? '3143');
 export const E2E_SETUP_TOKEN = 'jeton-installation-e2e-synthetique';
 
 execSync('pnpm exec prisma migrate deploy', {
@@ -66,6 +68,9 @@ const config: Config = {
   storageDir: join(tmpdir(), 'relais-e2e-files'),
   maxUploadBytes: 5 * 1024 * 1024,
   maxExportBytes: 20 * 1024 * 1024,
+  agentPort,
+  agentUrl: `https://localhost:${agentPort}`,
+  agentHosts: ['localhost', '127.0.0.1'],
 };
 const keyring = new Keyring(randomBytes(32));
 const app = await buildApp(config, {
@@ -92,6 +97,20 @@ const worker = composeContinuity({
   mailFrom: config.mailFrom,
   log: { info: () => undefined, warn: () => undefined },
 });
+// Écoute mTLS des agents (loopback uniquement). Reconstruite après une remise à zéro : l'autorité interne
+// est recréée avec la base, le certificat serveur en mémoire doit suivre.
+let agentServer: Awaited<ReturnType<typeof buildAgentServer>> | undefined;
+async function startAgentServer(): Promise<void> {
+  await agentServer?.close();
+  agentServer = await buildAgentServer({
+    agents: app.agentsRuntime.agents,
+    broker: app.agentsRuntime.broker,
+    tls: await app.agentsRuntime.tls(),
+    logLevel: 'warn',
+    enrollRateLimit: 1000,
+  });
+  await agentServer.listen({ host: '127.0.0.1', port: agentPort });
+}
 app.post('/__e2e/tick', async () => {
   const tick = await worker.continuity.tick();
   const report = await worker.delivery.deliverDue();
@@ -99,9 +118,10 @@ app.post('/__e2e/tick', async () => {
 });
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority" CASCADE',
   );
   clock.offsetMs = 0;
+  await startAgentServer();
   return { ok: true };
 });
 app.post<{ Body: { ms: number } }>('/__e2e/advance', async (req) => {
@@ -120,3 +140,6 @@ app.get('/__e2e/state', async () => ({
 }));
 
 await app.listen({ host: '127.0.0.1', port });
+// Le trousseau de ce processus est aléatoire : une autorité scellée par un lancement précédent est illisible.
+await db.$executeRawUnsafe('TRUNCATE "Agent","AgentAuthority" CASCADE');
+await startAgentServer();

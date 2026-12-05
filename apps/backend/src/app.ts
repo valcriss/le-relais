@@ -49,8 +49,17 @@ import {
 } from './modules/continuity/infrastructure/courier.js';
 import { registerReferentRoutes } from './modules/referents/presentation/routes.js';
 import { composeDirectory, composeReferents } from './modules/referents/compose.js';
+import { composeAgents, type AgentsRuntime } from './modules/agents/compose.js';
+import { registerAgentRoutes } from './modules/agents/presentation/routes.js';
 import { registerContinuityRoutes } from './modules/continuity/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Services de la plateforme d'agents : l'écoute mTLS (autre port) les réutilise. */
+    agentsRuntime: AgentsRuntime;
+  }
+}
 
 export interface AppDeps {
   db: Db;
@@ -251,6 +260,26 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     ...referents,
     cookieSecure: config.cookieSecure,
     publicRateLimit: config.authRateLimit,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const agentsRuntime = composeAgents({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    audit,
+    access,
+    agentUrl: config.agentUrl,
+    agentHosts: config.agentHosts,
+  });
+  app.decorate('agentsRuntime', agentsRuntime);
+  registerAgentRoutes(app, {
+    agents: agentsRuntime.agents,
+    sources: agentsRuntime.sources,
+    broker: agentsRuntime.broker,
+    referentAccess: referents.access,
+    cookieSecure: config.cookieSecure,
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,

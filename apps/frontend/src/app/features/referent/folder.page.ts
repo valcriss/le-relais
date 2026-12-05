@@ -8,6 +8,7 @@ import type {
   DocumentSummary,
   FolderContactLink,
   FolderDetail,
+  FileSourceView,
   FolderPriority,
   ProcedureSummary,
   TaskView,
@@ -16,6 +17,7 @@ import { toProblem } from '../../core/api';
 import { ReferentApi } from '../../core/referent-api';
 import { MarkdownComponent } from '../../design-system/markdown';
 import { PageHeaderComponent } from '../../design-system';
+import { SourceBrowser } from '../sources/source-browser';
 import { PRIORITY_LABEL, STATUS_LABEL } from './labels';
 
 /** Dossier : instructions, procédures, contacts, documents et démarches (création de tâches complémentaires). */
@@ -29,6 +31,7 @@ import { PRIORITY_LABEL, STATUS_LABEL } from './labels';
     MatInputModule,
     MarkdownComponent,
     PageHeaderComponent,
+    SourceBrowser,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../folders/folders.scss',
@@ -103,6 +106,29 @@ import { PRIORITY_LABEL, STATUS_LABEL } from './labels';
           }
         </ul>
       </section>
+      @if (sources().length > 0) {
+        <section aria-labelledby="fichiers">
+          <h2 id="fichiers">Fichiers des serveurs</h2>
+          <ul>
+            @for (s of sources(); track s.id) {
+              <li>
+                <button
+                  type="button"
+                  mat-button
+                  [attr.aria-pressed]="selected()?.id === s.id"
+                  (click)="selected.set(selected()?.id === s.id ? null : s)"
+                >
+                  {{ s.name }}
+                </button>
+                <span class="rl-muted">{{ s.agentName }} · {{ s.resourceLabel }}</span>
+              </li>
+            }
+          </ul>
+          @if (selected(); as s) {
+            <rl-source-browser [source]="s" [api]="api" />
+          }
+        </section>
+      }
       <section aria-labelledby="demarches">
         <h2 id="demarches">Démarches</h2>
         <ul>
@@ -146,13 +172,15 @@ import { PRIORITY_LABEL, STATUS_LABEL } from './labels';
   `,
 })
 export class ReferentFolderPage implements OnInit {
-  private readonly api = inject(ReferentApi);
+  protected readonly api = inject(ReferentApi);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly folder = signal<FolderDetail | null>(null);
   protected readonly procedures = signal<ProcedureSummary[]>([]);
   protected readonly contacts = signal<FolderContactLink[]>([]);
   protected readonly documents = signal<DocumentSummary[]>([]);
   protected readonly tasks = signal<TaskView[]>([]);
+  protected readonly sources = signal<FileSourceView[]>([]);
+  protected readonly selected = signal<FileSourceView | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly title = new FormControl('', {
@@ -174,18 +202,20 @@ export class ReferentFolderPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [f, p, c, d, t] = await Promise.all([
+      const [f, p, c, d, t, src] = await Promise.all([
         this.api.folder(this.id),
         this.api.procedures(this.id),
         this.api.contacts(this.id),
         this.api.documents(this.id),
         this.api.tasks({ folderId: this.id }),
+        this.api.sources(this.id),
       ]);
       this.folder.set(f);
       this.procedures.set(p);
       this.contacts.set(c);
       this.documents.set(d);
       this.tasks.set(t);
+      this.sources.set(src);
     } catch (e) {
       this.error.set(toProblem(e).message);
     }

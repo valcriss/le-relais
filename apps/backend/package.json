@@ -16,6 +16,7 @@
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.1",
     "@fastify/rate-limit": "11.3.0",
+    "@peculiar/x509": "3.1.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@relais/contracts": "workspace:*",
@@ -25,7 +26,8 @@
     "nodemailer": "10.6.3",
     "otpauth": "9.6.0",
     "pg": "8.23.1",
-    "qrcode": "1.5.4"
+    "qrcode": "1.5.4",
+    "reflect-metadata": "0.2.2"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

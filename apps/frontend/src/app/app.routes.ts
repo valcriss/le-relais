@@ -18,6 +18,7 @@ const ADMIN_REAL_NAV: NavItem[] = [
   { label: 'Dossiers', link: '/dossiers', icon: 'folder' },
   { label: 'Contacts', link: '/contacts', icon: 'users' },
   { label: 'Personnes de confiance', link: '/personnes', icon: 'users' },
+  { label: 'Agents', link: '/agents', icon: 'server' },
   { label: 'Continuité', link: '/continuite', icon: 'clock' },
   { label: 'Notifications', link: '/notifications', icon: 'mail' },
   { label: 'Simulations', link: '/simulations', icon: 'refresh-cw' },
@@ -96,6 +97,11 @@ export const routes: Routes = [
         title: 'Démarches préparées — Le Relais',
         loadComponent: () =>
           import('./features/trusted/task-definitions.page').then((m) => m.TaskDefinitionsPage),
+      },
+      {
+        path: 'agents',
+        title: 'Agents — Le Relais',
+        loadComponent: () => import('./features/agents/agents.page').then((m) => m.AgentsPage),
       },
       {
         path: 'continuite',

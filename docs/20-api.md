@@ -93,3 +93,17 @@ Préfixe /api/v1. « admin » : session administrateur complète (401 sinon) ; �
 | GET /referent/tasks[/{id}] ; PATCH /referent/tasks/{id}/status ; POST /referent/tasks/{id}/comments ; POST /referent/folders/{id}/tasks | référent : démarches, états (409 `blocked_by_dependency`), commentaires, tâches complémentaires (409 `too_many_tasks`) |
 | POST /referent/otp/request, /otp/verify | référent : code à usage unique (429 en deçà de 30 s, 422 code invalide, 409 `code_expired` expiré ou trop d'essais) |
 | POST /referent/exports | référent : archive ZIP des dossiers autorisés ; 403 `otp_required` sans autorisation, 413 `export_too_large` |
+
+## Routes implémentées (lot 6)
+Préfixe /api/v1. « admin » : session administrateur complète (401 sinon) ; « sensible » : réauthentification récente (403 `reauth_required`) et origine contrôlée.
+
+| Route | Rôle |
+|---|---|
+| GET /agents ; GET /agents/{id} | admin : agents, état, version, ressources déclarées |
+| POST /agents/enrollment | admin, sensible : crée l'agent en attente et un jeton affiché **une seule fois** (avec URL de l'écoute et empreinte de l'autorité) |
+| POST /agents/{id}/revoke ; DELETE /agents/{id} | admin, sensible : révocation immédiate ; suppression (supprime les sources) |
+| GET/POST /folders/{id}/sources ; PATCH/DELETE /sources/{id} | admin : sources de fichiers d'un dossier (422 ressource non déclarée) |
+| GET /sources/{id}/list?path= ; /content?path=&inline= ; /thumb?path= | admin : parcours, contenu (Range, 416), miniature JPEG ; 404 hors confinement, 503 `agent_unavailable`, 504 `agent_timeout` |
+| GET /referent/folders/{id}/sources ; GET /referent/sources/{id}/list, /content, /thumb | référent : mêmes lectures filtrées par les droits de racine (contenu en pièce jointe) |
+
+Écoute des agents (port distinct, mTLS) : `POST /agent/v1/enroll` (jeton), `POST /agent/v1/heartbeat`, `POST /agent/v1/renew`, `GET /agent/v1/poll?wait=0..30`, `POST /agent/v1/jobs/{id}/result` (corps en flux, en-têtes `x-relais-status` et `x-relais-meta`). Toute requête hors enrôlement sans certificat client valide : refus de la connexion TLS ou 401.

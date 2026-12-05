@@ -169,6 +169,39 @@ describe('ReferentFolderPage', () => {
       '/documents/d1/content',
     );
   });
+  it('fichiers des serveurs : liste des sources, navigateur ouvert puis refermé', async () => {
+    const source = {
+      id: 's1',
+      folderId: 'f1',
+      name: 'Photos',
+      agentId: 'a1',
+      agentName: 'Serveur A',
+      resourceId: 'm',
+      resourceLabel: 'Médias',
+      subPath: '',
+      agentStatus: 'online',
+      lastSeenAt: null,
+    };
+    const { f, api, el } = setup(ReferentFolderPage, {
+      sources: vi.fn().mockResolvedValue([source]),
+    });
+    await flush(f);
+    expect(text(el)).toContain('Fichiers des serveurs');
+    expect(text(el)).toContain('Serveur A · Médias');
+    expect(el.querySelector('rl-source-browser')).toBeNull();
+    button(el, /Photos/).click();
+    await flush(f);
+    expect(api.listing).toHaveBeenCalledWith('s1', '');
+    expect(el.querySelector('rl-source-browser')).not.toBeNull();
+    button(el, /Photos/).click();
+    await flush(f);
+    expect(el.querySelector('rl-source-browser')).toBeNull();
+  });
+  it('sans source, aucune section de fichiers', async () => {
+    const { f, el } = setup(ReferentFolderPage);
+    await flush(f);
+    expect(text(el)).not.toContain('Fichiers des serveurs');
+  });
   it('sections vides', async () => {
     const { f, el } = setup(ReferentFolderPage, {
       folder: vi.fn().mockResolvedValue({

@@ -163,6 +163,7 @@ model Folder {
   documents      Document[]
   taskDefs       TaskDefinition[]
   taskInstances  TaskInstance[]
+  sources        FileSource[]
 
   @@index([parentId, position])
 }
@@ -536,4 +537,74 @@ model SimulationEvent {
   simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
 
   @@index([simulationId, createdAt])
+}
+
+// ===== Lot 6 : agents techniques (ADR 0019) =====
+
+// Autorité de certification interne (ligne unique) : clés scellées par le trousseau.
+model AgentAuthority {
+  id              String   @id @default("ca")
+  caCertPem       String
+  caKeySealed     String
+  serverCertPem   String
+  serverKeySealed String
+  serverHosts     String
+  serverExpires   DateTime
+  createdAt       DateTime @default(now())
+}
+
+model Agent {
+  id              String            @id @default(uuid(7))
+  name            String
+  // Renseignés à l'enrôlement ; l'identité est l'empreinte du certificat client courant.
+  certFingerprint String?           @unique
+  certExpiresAt   DateTime?
+  enrolledAt      DateTime?
+  revokedAt       DateTime?
+  version         String?
+  proto           Int?
+  lastSeenAt      DateTime?
+  health          Json              @default("{}")
+  createdAt       DateTime          @default(now())
+  enrollments     AgentEnrollment[]
+  resources       AgentResource[]
+  sources         FileSource[]
+}
+
+model AgentEnrollment {
+  id        String    @id @default(uuid(7))
+  agentId   String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  agent     Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+}
+
+// Ressources DÉCLARÉES localement par l'agent (jamais de chemin : identifiant, genre, libellé, disponibilité).
+model AgentResource {
+  agentId    String
+  resourceId String
+  kind       String
+  label      String
+  available  Boolean @default(true)
+  freeBytes  BigInt?
+  agent      Agent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([agentId, resourceId])
+}
+
+// Source de fichiers distante, en lecture seule : ressource d'un agent + sous-chemin relatif confiné.
+model FileSource {
+  id         String   @id @default(uuid(7))
+  folderId   String
+  agentId    String
+  resourceId String
+  subPath    String   @default("")
+  name       String
+  createdAt  DateTime @default(now())
+  folder     Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([folderId])
 }

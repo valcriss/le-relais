@@ -67,6 +67,26 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const dispositionName = (name: string) =>
   encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 
+export const referentCookieName = (secure: boolean) =>
+  secure ? REFERENT_COOKIE_SECURE : REFERENT_COOKIE_PLAIN;
+
+/** Session de personne de confiance valide (plan actif, lien actif, durées) + CSRF des mutations. */
+export function referentGuard(d: { access: ReferentAccess; cookieSecure: boolean }) {
+  const cookieName = referentCookieName(d.cookieSecure);
+  return async (req: FastifyRequest): Promise<void> => {
+    const token = req.cookies[cookieName];
+    const session = token ? await d.access.authenticate(token) : null;
+    if (!token || !session) throw unauthorized();
+    if (MUTATING.has(req.method)) {
+      const header = req.headers['x-csrf-token'];
+      if (!d.access.checkCsrf(token, typeof header === 'string' ? header : undefined))
+        throw forbidden('csrf_invalid');
+    }
+    req.ref = session;
+    req.refToken = token;
+  };
+}
+
 const actorOf = (req: FastifyRequest) => ({ ownerId: authOf(req).ownerId, correlationId: req.id });
 const refOf = (req: FastifyRequest): RefSession => {
   if (!req.ref) throw unauthorized();
@@ -83,22 +103,10 @@ export function registerReferentRoutes(app: FastifyInstance, d: ReferentDeps): v
   const recent = requireRecentAuth(d);
   const write = [origin, asFull];
   const sensitive = [origin, asFull, recent];
-  const cookieName = d.cookieSecure ? REFERENT_COOKIE_SECURE : REFERENT_COOKIE_PLAIN;
+  const cookieName = referentCookieName(d.cookieSecure);
   const publicLimit = { config: { rateLimit: { max: d.publicRateLimit, timeWindow: '1 minute' } } };
 
-  /** Session de personne de confiance valide (plan actif, lien actif, durées) + CSRF des mutations. */
-  const asReferent = async (req: FastifyRequest): Promise<void> => {
-    const token = req.cookies[cookieName];
-    const session = token ? await d.access.authenticate(token) : null;
-    if (!token || !session) throw unauthorized();
-    if (MUTATING.has(req.method)) {
-      const header = req.headers['x-csrf-token'];
-      if (!d.access.checkCsrf(token, typeof header === 'string' ? header : undefined))
-        throw forbidden('csrf_invalid');
-    }
-    req.ref = session;
-    req.refToken = token;
-  };
+  const asReferent = referentGuard(d);
   const referentWrite = [origin, asReferent];
   const noStore = (reply: FastifyReply) => reply.header('cache-control', 'private, no-store');
 

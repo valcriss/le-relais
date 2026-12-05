@@ -33,7 +33,37 @@ describe('loadConfig', () => {
       storageDir: '/var/lib/relais/files',
       maxUploadBytes: 100 * 1024 * 1024,
       maxExportBytes: 256 * 1024 * 1024,
+      agentPort: 8443,
+      agentUrl: 'https://relais.exemple.test:8443',
+      agentHosts: ['relais.exemple.test'],
     });
+  });
+
+  it('configure l’écoute des agents', () => {
+    expect(
+      loadConfig({
+        ...base,
+        RELAIS_AGENT_PORT: '9443',
+        RELAIS_AGENT_URL: 'https://agents.exemple.test:9443',
+        RELAIS_AGENT_HOSTS: 'agents.exemple.test, 10.0.0.5,',
+      }),
+    ).toMatchObject({
+      agentPort: 9443,
+      agentUrl: 'https://agents.exemple.test:9443',
+      agentHosts: ['agents.exemple.test', '10.0.0.5'],
+    });
+    expect(loadConfig({ ...base, RELAIS_AGENT_PORT: '0' }).agentPort).toBe(0);
+    expect(loadConfig({ ...base, RELAIS_AGENT_URL: 'https://[::1]:8443' }).agentHosts).toEqual([
+      '::1',
+    ]);
+  });
+
+  it.each([
+    ['RELAIS_AGENT_PORT', '70000'],
+    ['RELAIS_AGENT_PORT', 'x'],
+    ['RELAIS_AGENT_URL', 'pas une url'],
+  ])('rejette %s invalide (%s)', (name, value) => {
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(`${name} invalide`);
   });
 
   it("lit l'environnement", () => {

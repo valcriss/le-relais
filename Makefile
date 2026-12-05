@@ -23,7 +23,7 @@ stop: ## Arrête la pile de développement
 
 test-unit: ## Tests unitaires avec seuils de couverture (TS puis Go)
 	pnpm run test:coverage
-	cd apps/agent && go test -cover ./...
+	cd apps/agent && bash scripts/coverage-gate.sh
 
 
 test-integration: ## Intégration API/DB (PostgreSQL de test : docker compose -f compose.test.yml up -d)

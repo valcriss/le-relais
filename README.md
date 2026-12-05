@@ -2,7 +2,7 @@
 
 Préparer demain, protéger ses proches.
 
-Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications, le socle (lots 0 et 1) et la **sécurité d'accès du lot 2** (installation, MFA, Passkeys, sessions, centre de sécurité), les **dossiers du lot 3** et la **continuité du lot 4** (plan, relances, e-mails, test de délivrabilité, simulation isolée). Les référents, agents et recettes ne sont pas encore implémentés.
+Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications, le socle (lots 0 et 1) et la **sécurité d'accès du lot 2** (installation, MFA, Passkeys, sessions, centre de sécurité), les **dossiers du lot 3** la **continuité du lot 4** (plan, relances, e-mails, test de délivrabilité, simulation isolée), les **personnes de confiance du lot 5** (liens d'accès, démarches, export) et les **agents du lot 6** (agent Go, enrôlement mTLS, sources de fichiers en lecture seule, galerie, santé). Les recettes et opérations Docker ne sont pas encore implémentées.
 
 Commencer par [project.md](project.md), puis [AGENTS.md](AGENTS.md) et [la roadmap](docs/24-roadmap.md). Les documents numérotés constituent les spécifications de référence.
 

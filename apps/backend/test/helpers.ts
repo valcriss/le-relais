@@ -49,6 +49,9 @@ export const config: Config = {
   storageDir: join(tmpdir(), 'relais-test-files'),
   maxUploadBytes: 1024 * 1024,
   maxExportBytes: 64 * 1024 * 1024,
+  agentPort: 0,
+  agentUrl: 'https://localhost:8443',
+  agentHosts: ['localhost', '127.0.0.1'],
 };
 
 export const keyring = new Keyring(Buffer.alloc(32, 7));
@@ -149,7 +152,7 @@ export function makeContinuity(
 export async function resetDb(): Promise<void> {
   // TRUNCATE ne déclenche pas le verrou d'ajout seul de l'audit (réservé à la remise à zéro des tests).
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority" CASCADE',
   );
 }
 

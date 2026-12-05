@@ -41,8 +41,15 @@ services:
       RELAIS_SMTP_URL: ${RELAIS_SMTP_URL:-}
       RELAIS_MAIL_FROM: ${RELAIS_MAIL_FROM:-Le Relais <relais@localhost>}
       RELAIS_SCHEDULER_INTERVAL_SECONDS: ${RELAIS_SCHEDULER_INTERVAL_SECONDS:-300}
+      # Écoute des agents (HTTPS/mTLS, port dédié, sans terminaison par le proxy). 0 = désactivée (ADR 0019).
+      RELAIS_AGENT_PORT: ${RELAIS_AGENT_PORT:-8443}
+      # URL que les agents utilisent et noms du certificat serveur : à fixer AVANT le premier enrôlement.
+      RELAIS_AGENT_URL: ${RELAIS_AGENT_URL:-}
+      RELAIS_AGENT_HOSTS: ${RELAIS_AGENT_HOSTS:-}
     secrets: [database_url, master_key, setup_token]
     volumes: [relais-files:/var/lib/relais/files]
+    # Port des agents : à restreindre par pare-feu/VPN aux serveurs gérés (jamais exposé à Internet sans filtrage).
+    ports: ['${RELAIS_AGENT_PORT:-8443}:${RELAIS_AGENT_PORT:-8443}']
     depends_on:
       relais-postgres: { condition: service_healthy }
     networks: [internal, edge]

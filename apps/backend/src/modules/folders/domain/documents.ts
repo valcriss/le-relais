@@ -40,6 +40,12 @@ export function detectMime(name: string, head: Buffer): string {
   return check && !check(head) ? DEFAULT_MIME : mime;
 }
 
+/** Type d'après la seule extension (sources distantes : la signature est vérifiée par l'agent). */
+export function mimeByExtension(name: string): string {
+  const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+  return BY_EXTENSION[ext] ?? DEFAULT_MIME;
+}
+
 export const isPreviewable = (mime: string): boolean => PREVIEWABLE_MIME_TYPES.includes(mime);
 
 // eslint-disable-next-line no-control-regex

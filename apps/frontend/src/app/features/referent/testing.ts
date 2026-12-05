@@ -189,6 +189,14 @@ export function referentApi(
     procedures: vi.fn().mockResolvedValue([PROCEDURE]),
     contacts: vi.fn().mockResolvedValue(CONTACTS),
     documents: vi.fn().mockResolvedValue(DOCUMENTS),
+    sources: vi.fn().mockResolvedValue([]),
+    listing: vi.fn().mockResolvedValue({ path: '', entries: [], truncated: false }),
+    contentUrl: vi.fn(
+      (id: string, path: string) => `/api/v1/referent/sources/${id}/content?path=${path}`,
+    ),
+    thumbUrl: vi.fn(
+      (id: string, path: string) => `/api/v1/referent/sources/${id}/thumb?path=${path}`,
+    ),
     documentUrl: vi.fn((id: string) => `/api/v1/referent/documents/${id}/content`),
     search: vi
       .fn()
