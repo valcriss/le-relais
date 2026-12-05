@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
@@ -33,6 +35,8 @@ export const config: Config = {
   smtpUrl: undefined,
   mailFrom: 'Le Relais <test@relais.invalid>',
   authRateLimit: 10,
+  storageDir: join(tmpdir(), 'relais-test-files'),
+  maxUploadBytes: 1024 * 1024,
 };
 
 export const keyring = new Keyring(Buffer.alloc(32, 7));
@@ -72,7 +76,7 @@ export const db: Db = createDb(TEST_URL);
 export async function resetDb(): Promise<void> {
   // TRUNCATE ne déclenche pas le verrou d'ajout seul de l'audit (réservé à la remise à zéro des tests).
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact" CASCADE',
   );
 }
 
@@ -130,7 +134,7 @@ export interface Client {
   cookie: string | undefined;
   csrf: string | undefined;
   call(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     body?: unknown,
     headers?: Record<string, string>,
@@ -146,7 +150,7 @@ export function client(app: FastifyInstance): Client {
       const res = await app.inject({
         method,
         url,
-        payload: body as object | undefined,
+        payload: body as object | Buffer | undefined,
         headers: {
           origin: ORIGIN,
           ...(c.cookie ? { cookie: c.cookie } : {}),

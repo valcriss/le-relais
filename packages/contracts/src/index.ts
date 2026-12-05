@@ -193,3 +193,5 @@ export interface LockdownStatus {
   active: boolean;
   since: string | null;
 }
+
+export * from './folders.js';

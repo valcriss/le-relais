@@ -28,6 +28,8 @@ describe('loadConfig', () => {
       smtpUrl: undefined,
       mailFrom: 'Le Relais <securite@relais.invalid>',
       authRateLimit: 10,
+      storageDir: '/var/lib/relais/files',
+      maxUploadBytes: 100 * 1024 * 1024,
     });
   });
 
@@ -117,6 +119,17 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, RELAIS_AUTH_RATE_LIMIT: v })).toThrow(
       'RELAIS_AUTH_RATE_LIMIT invalide',
     );
+  });
+
+  it.each(['0', 'abc', '1.5', '20000'])('rejette une taille de dépôt invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_MAX_UPLOAD_MB: v })).toThrow(
+      'RELAIS_MAX_UPLOAD_MB invalide',
+    );
+  });
+
+  it('configure le stockage des documents', () => {
+    const c = loadConfig({ ...base, RELAIS_STORAGE_DIR: '/data/f', RELAIS_MAX_UPLOAD_MB: '5' });
+    expect([c.storageDir, c.maxUploadBytes]).toEqual(['/data/f', 5 * 1024 * 1024]);
   });
 
   it('accepte une limite de débit explicite', () => {

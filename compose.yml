@@ -32,7 +32,11 @@ services:
       DATABASE_URL_FILE: /run/secrets/database_url
       RELAIS_MASTER_KEY_FILE: /run/secrets/master_key
       RELAIS_SETUP_TOKEN_FILE: /run/secrets/setup_token
+      # Documents internes chiffrés (volume relais-files, à inclure dans les sauvegardes avec la base).
+      RELAIS_STORAGE_DIR: /var/lib/relais/files
+      RELAIS_MAX_UPLOAD_MB: ${RELAIS_MAX_UPLOAD_MB:-100}
     secrets: [database_url, master_key, setup_token]
+    volumes: [relais-files:/var/lib/relais/files]
     depends_on:
       relais-postgres: { condition: service_healthy }
     networks: [internal, edge]
@@ -76,6 +80,7 @@ networks:
 
 volumes:
   postgres-data: {}
+  relais-files: {}
 
 secrets:
   postgres_password:

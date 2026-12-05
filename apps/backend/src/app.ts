@@ -31,6 +31,14 @@ import {
   SESSION_COOKIE_PLAIN,
   SESSION_COOKIE_SECURE,
 } from './modules/identity/presentation/guards.js';
+import { AccessService } from './modules/folders/application/access.service.js';
+import { ContactService } from './modules/folders/application/contact.service.js';
+import { DocumentService } from './modules/folders/application/document.service.js';
+import { FolderService } from './modules/folders/application/folder.service.js';
+import { GrantService } from './modules/folders/application/grant.service.js';
+import { ProcedureService } from './modules/folders/application/procedure.service.js';
+import { FileStore } from './modules/folders/infrastructure/file-store.js';
+import { registerFolderRoutes } from './modules/folders/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
 
 export interface AppDeps {
@@ -162,6 +170,18 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     sessions,
     cookieSecure: config.cookieSecure,
     authRateLimit: config.authRateLimit,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const files = new FileStore(config.storageDir, deps.keyring);
+  const access = new AccessService(deps.db);
+  registerFolderRoutes(app, {
+    folders: new FolderService(deps.db, clock, access, audit, files),
+    grants: new GrantService(deps.db, access, audit),
+    contacts: new ContactService(deps.db, access, audit),
+    procedures: new ProcedureService(deps.db, access, audit),
+    documents: new DocumentService(deps.db, access, audit, files, config.maxUploadBytes),
+    sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,
   });

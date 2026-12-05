@@ -74,3 +74,13 @@ describe('utilitaires', () => {
     expect(safeEqual('abc', 'abcd')).toBe(false);
   });
 });
+
+describe('Keyring.fileKey', () => {
+  it('dérive une clé de 32 octets, stable par fichier et distincte entre fichiers et entre clés principales', () => {
+    const k = new Keyring(Buffer.alloc(32, 1));
+    expect(k.fileKey('a')).toHaveLength(32);
+    expect(k.fileKey('a').equals(k.fileKey('a'))).toBe(true);
+    expect(k.fileKey('a').equals(k.fileKey('b'))).toBe(false);
+    expect(k.fileKey('a').equals(new Keyring(Buffer.alloc(32, 2)).fileKey('a'))).toBe(false);
+  });
+});

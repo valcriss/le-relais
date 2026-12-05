@@ -24,6 +24,8 @@ WORKDIR /app
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /repo/apps/backend/dist ./dist
 COPY --from=build /repo/apps/backend/package.json ./
+# Documents internes chiffrés : volume dédié, appartenant à l'utilisateur non privilégié.
+RUN mkdir -p /var/lib/relais/files && chown node:node /var/lib/relais/files
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \

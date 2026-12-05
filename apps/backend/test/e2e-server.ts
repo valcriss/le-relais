@@ -5,6 +5,8 @@
  */
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { createDb } from '../src/db.js';
@@ -54,6 +56,8 @@ const config: Config = {
   smtpUrl: smtp,
   mailFrom: 'Le Relais <e2e@relais.invalid>',
   authRateLimit: 1000,
+  storageDir: join(tmpdir(), 'relais-e2e-files'),
+  maxUploadBytes: 5 * 1024 * 1024,
 };
 const app = await buildApp(config, {
   db,
@@ -65,7 +69,7 @@ const app = await buildApp(config, {
 
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact" CASCADE',
   );
   clock.offsetMs = 0;
   return { ok: true };

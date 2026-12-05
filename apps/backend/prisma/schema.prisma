@@ -8,23 +8,23 @@ datasource db {
 }
 
 model Owner {
-  id               String         @id @default(uuid(7))
-  email            String         @unique
-  firstName        String
-  lastName         String
-  passwordHash     String
-  totpSecretEnc    String
-  totpConfirmedAt  DateTime?
-  totpLastStep     BigInt?
-  failedAttempts   Int            @default(0)
-  lockedUntil      DateTime?
-  setupComplete    Boolean        @default(false)
-  lockdownAt       DateTime?
-  createdAt        DateTime       @default(now())
-  recoveryCodes    RecoveryCode[]
-  sessions         Session[]
-  passkeys         Passkey[]
-  loginEvents      LoginEvent[]
+  id              String         @id @default(uuid(7))
+  email           String         @unique
+  firstName       String
+  lastName        String
+  passwordHash    String
+  totpSecretEnc   String
+  totpConfirmedAt DateTime?
+  totpLastStep    BigInt?
+  failedAttempts  Int            @default(0)
+  lockedUntil     DateTime?
+  setupComplete   Boolean        @default(false)
+  lockdownAt      DateTime?
+  createdAt       DateTime       @default(now())
+  recoveryCodes   RecoveryCode[]
+  sessions        Session[]
+  passkeys        Passkey[]
+  loginEvents     LoginEvent[]
 }
 
 model RecoveryCode {
@@ -74,21 +74,21 @@ enum SessionStage {
 }
 
 model Session {
-  id            String       @id @default(uuid(7))
-  tokenHash     String       @unique
-  csrfHash      String
-  ownerId       String
-  stage         SessionStage
-  createdAt     DateTime     @default(now())
-  lastSeenAt    DateTime
-  expiresAt     DateTime
-  reauthAt      DateTime?
-  revokedAt     DateTime?
-  userAgent     String?
-  ip            String?
+  id                String       @id @default(uuid(7))
+  tokenHash         String       @unique
+  csrfHash          String
+  ownerId           String
+  stage             SessionStage
+  createdAt         DateTime     @default(now())
+  lastSeenAt        DateTime
+  expiresAt         DateTime
+  reauthAt          DateTime?
+  revokedAt         DateTime?
+  userAgent         String?
+  ip                String?
   // Défi WebAuthn en cours, préfixé par son usage (register: / login:) ; à usage unique.
   webauthnChallenge String?
-  owner         Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner             Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId])
 }
@@ -105,4 +105,138 @@ model AuditEvent {
 
   @@index([at])
   @@index([type])
+}
+
+enum FolderTemplate {
+  generic
+  server
+  application
+  documents
+  media
+  domain
+  account
+  contract
+  message
+  backup
+}
+
+enum FolderPriority {
+  low
+  normal
+  high
+  critical
+}
+
+enum ProcedureKind {
+  install
+  restore
+  admin
+  maintenance
+  troubleshoot
+  migration
+  shutdown
+}
+
+model Folder {
+  id             String          @id @default(uuid(7))
+  parentId       String?
+  // Immuable après création (ADR 0007) : jamais modifié par le code applicatif ni par un déclencheur.
+  template       FolderTemplate
+  name           String
+  description    String          @default("")
+  icon           String
+  position       Int             @default(0)
+  instructions   String          @default("")
+  priority       FolderPriority  @default(normal)
+  lastVerifiedAt DateTime?
+  config         Json            @default("{}")
+  bitwardenRefs  String[]
+  // Contrôle de version optimiste pour les modifications concurrentes.
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  parent         Folder?         @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children       Folder[]        @relation("FolderTree")
+  grants         RootGrant[]
+  contacts       FolderContact[]
+  procedures     Procedure[]
+  documents      Document[]
+
+  @@index([parentId, position])
+}
+
+// Profil minimal d'une personne de confiance ; adresses, liens et OTP arrivent au lot 5.
+model TrustedUser {
+  id          String      @id @default(uuid(7))
+  displayName String
+  label       String?
+  createdAt   DateTime    @default(now())
+  grants      RootGrant[]
+}
+
+// ACL : une personne de confiance sur un dossier RACINE (invariant imposé aussi par un déclencheur SQL).
+model RootGrant {
+  id            String      @id @default(uuid(7))
+  trustedUserId String
+  rootFolderId  String
+  createdAt     DateTime    @default(now())
+  trustedUser   TrustedUser @relation(fields: [trustedUserId], references: [id], onDelete: Cascade)
+  rootFolder    Folder      @relation(fields: [rootFolderId], references: [id], onDelete: Cascade)
+
+  @@unique([trustedUserId, rootFolderId])
+  @@index([rootFolderId])
+}
+
+model Contact {
+  id        String          @id @default(uuid(7))
+  name      String
+  company   String          @default("")
+  role      String          @default("")
+  emails    String[]
+  phone     String          @default("")
+  address   String          @default("")
+  notes     String          @default("")
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  folders   FolderContact[]
+}
+
+model FolderContact {
+  folderId      String
+  contactId     String
+  role          String  @default("")
+  priority      Int     @default(0)
+  circumstances String  @default("")
+  folder        Folder  @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  contact       Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([folderId, contactId])
+  @@index([contactId])
+}
+
+model Procedure {
+  id             String        @id @default(uuid(7))
+  folderId       String
+  kind           ProcedureKind
+  title          String
+  body           String
+  lastVerifiedAt DateTime?
+  updatedAt      DateTime      @updatedAt
+  folder         Folder        @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@index([folderId])
+}
+
+// Document interne : contenu chiffré par blocs authentifiés sur disque (clé principale hors base).
+model Document {
+  id        String   @id @default(uuid(7))
+  folderId  String
+  name      String
+  mimeType  String
+  size      BigInt
+  sha256    String
+  createdAt DateTime @default(now())
+  folder    Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@index([folderId])
 }

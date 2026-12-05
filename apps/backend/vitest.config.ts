@@ -30,6 +30,10 @@ export default defineConfig({
         branches: 80,
         'src/modules/identity/**': { lines: 100, branches: 100 },
         'src/shared/keyring.ts': { lines: 100, branches: 100 },
+        // ACL, arbre et déplacements (droits par racine) : module critique.
+        'src/modules/folders/application/access.service.ts': { lines: 100, branches: 100 },
+        'src/modules/folders/application/grant.service.ts': { lines: 100, branches: 100 },
+        'src/modules/folders/application/folder.service.ts': { lines: 100, branches: 100 },
       },
     },
   },
