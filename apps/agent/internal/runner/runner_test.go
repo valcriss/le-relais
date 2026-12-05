@@ -246,6 +246,20 @@ func TestRunLoop(t *testing.T) {
 	if !got["ok"] {
 		t.Errorf("résultats : %v", got)
 	}
+	// Le battement part dans sa propre goroutine : l'attendre avant d'annuler (sinon course sous charge).
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		l.mu.Lock()
+		beats := l.beats
+		l.mu.Unlock()
+		if beats > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("au moins un battement de cœur attendu")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 	cancel()
 	select {
 	case err := <-done:
@@ -254,11 +268,6 @@ func TestRunLoop(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("l'agent doit s'arrêter à l'annulation")
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.beats == 0 {
-		t.Error("au moins un battement de cœur attendu")
 	}
 }
 
