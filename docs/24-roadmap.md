@@ -11,7 +11,7 @@ Ordre de développement proposé, sans estimation calendaire. Chaque lot compren
 | 4 Continuité | Horloge, scheduler, emails, test délivrabilité, simulation | Cycle complet simulé sans effet réel |
 | 5 Référents | Liens, OTP ciblé, dashboard, tâches, exports documentaires | Parcours et refus API, révocation |
 | 6 Agents | Go Docker/binaire, enrôlement, mTLS, sources, galerie, santé | Politique locale et tests réels isolés (**livré** ; inventaire Docker et opérations : lot 7) |
-| 7 Recettes | Éditeur, opérations, jobs, archives, destinations, planification | Export/restauration fixture, finalisation et partage sûrs |
+| 7 Recettes | Éditeur, opérations, jobs, archives, destinations, planification | Export/restauration fixture, finalisation et partage sûrs (**tranche livrée** : fichiers + commandes, archives locales, partage ; voir ADR 0020 pour les points ouverts) |
 | 8 Pérennité | Backup/restore, CLI, supervision, maintenance, récupération | Restauration complète hors serveur initial |
 | 9 Qualification | Sécurité, résilience, accessibilité, restauration et exercice | CI verte, vérifications réelles admin, aucune fuite |
 

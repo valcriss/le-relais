@@ -31,7 +31,7 @@ export interface AgentServerDeps {
 
 /** Attente maximale d'un long-polling (le client reboucle aussitôt). */
 export const MAX_POLL_SECONDS = 30;
-const MAX_META_BYTES = 8 * 1024;
+const MAX_META_BYTES = 12 * 1024;
 const JSON_LIMIT = 64 * 1024;
 const CODE = /^[a-z_]{1,40}$/;
 

@@ -29,6 +29,8 @@ import { GrantsSection } from './grants-section';
 import { MoveDialog, type MoveData } from './move.dialog';
 import { NewFolderDialog, type NewFolderData } from './new-folder.dialog';
 import { SourcesSection } from '../sources/sources-section';
+import { ArchivesSection } from '../recipes/archives-section';
+import { RecipesSection } from '../recipes/recipes-section';
 import { ProceduresSection } from './procedures-section';
 import { TemplateFieldsComponent } from './template-fields';
 
@@ -57,6 +59,8 @@ export const PRIORITY_LABELS: Record<FolderPriority, string> = {
     PageHeaderComponent,
     ProceduresSection,
     SourcesSection,
+    RecipesSection,
+    ArchivesSection,
     TemplateFieldsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -156,6 +160,8 @@ export const PRIORITY_LABELS: Record<FolderPriority, string> = {
       </p>
       <rl-documents-section [folderId]="f.id" />
       <rl-sources-section [folderId]="f.id" />
+      <rl-recipes-section [folderId]="f.id" (jobsSettled)="archivesTick.update((n) => n + 1)" />
+      <rl-archives-section [folderId]="f.id" [refreshTick]="archivesTick()" />
       <rl-grants-section
         [folderId]="f.id"
         [isRoot]="f.rootId === f.id"
@@ -175,6 +181,7 @@ export class FolderPage {
   private readonly dialogs = inject(Dialogs);
   private readonly router = inject(Router);
 
+  protected readonly archivesTick = signal(0);
   protected readonly folder = signal<FolderDetail | null>(null);
   protected readonly children = signal<FolderSummary[]>([]);
   protected readonly templates = signal<TemplateSpec[]>([]);

@@ -51,6 +51,9 @@ import { registerReferentRoutes } from './modules/referents/presentation/routes.
 import { composeDirectory, composeReferents } from './modules/referents/compose.js';
 import { composeAgents, type AgentsRuntime } from './modules/agents/compose.js';
 import { registerAgentRoutes } from './modules/agents/presentation/routes.js';
+import { composeRecipes, type RecipesRuntime } from './modules/recipes/compose.js';
+import type { AgentOpsPort } from './modules/recipes/application/agent-ops.js';
+import { registerRecipeRoutes } from './modules/recipes/presentation/routes.js';
 import { registerContinuityRoutes } from './modules/continuity/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
 
@@ -58,6 +61,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** Services de la plateforme d'agents : l'écoute mTLS (autre port) les réutilise. */
     agentsRuntime: AgentsRuntime;
+    /** Recettes, exécutions et archives (lot 7) : le planificateur du processus console les réutilise. */
+    recipesRuntime: RecipesRuntime;
   }
 }
 
@@ -75,6 +80,8 @@ export interface AppDeps {
   referents?: ReferentDirectory;
   /** Résolveur DNS du diagnostic (injectable en test). */
   resolver?: TxtResolver;
+  /** Transport des ordres de sauvegarde (tests) ; par défaut le courtier d'agents. Jamais de repli réel. */
+  ops?: AgentOpsPort;
 }
 
 const CORRELATION = /^[A-Za-z0-9-]{8,64}$/;
@@ -280,6 +287,27 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     broker: agentsRuntime.broker,
     referentAccess: referents.access,
     cookieSecure: config.cookieSecure,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const recipesRuntime = composeRecipes({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    audit,
+    agents: agentsRuntime.agents,
+    broker: agentsRuntime.broker,
+    publicOrigin: origin,
+    lockedDown: () => lockdown.isActive(),
+    ...(deps.ops ? { ops: deps.ops } : {}),
+  });
+  app.decorate('recipesRuntime', recipesRuntime);
+  registerRecipeRoutes(app, {
+    recipes: recipesRuntime.recipes,
+    archives: recipesRuntime.archives,
+    shares: recipesRuntime.shares,
+    publicRateLimit: config.authRateLimit,
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,

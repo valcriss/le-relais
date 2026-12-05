@@ -107,3 +107,6 @@ Préfixe /api/v1. « admin » : session administrateur complète (401 sinon) ; �
 | GET /referent/folders/{id}/sources ; GET /referent/sources/{id}/list, /content, /thumb | référent : mêmes lectures filtrées par les droits de racine (contenu en pièce jointe) |
 
 Écoute des agents (port distinct, mTLS) : `POST /agent/v1/enroll` (jeton), `POST /agent/v1/heartbeat`, `POST /agent/v1/renew`, `GET /agent/v1/poll?wait=0..30`, `POST /agent/v1/jobs/{id}/result` (corps en flux, en-têtes `x-relais-status` et `x-relais-meta`). Toute requête hors enrôlement sans certificat client valide : refus de la connexion TLS ou 401.
+
+## Recettes, archives et partage (lot 7)
+Administrateur (session complète, origine contrôlée) : `GET|POST /destinations`, `DELETE /destinations/:id`, `GET|POST /folders/:id/recipes`, `PUT|DELETE /recipes/:id`, `POST /recipes/:id/run`, `GET /recipes/:id/jobs`, `GET /jobs/:id`, `POST /jobs/:id/cancel`, `GET /folders/:id/archives`, `POST /archives/:id/verify`, `PATCH|DELETE /archives/:id`, `POST /archives/:id/key`, `GET /archives/:id/download` (ré-authentification récente), `GET|POST /archives/:id/shares`, `DELETE /shares/:id`. Public : `GET /share/:token/download` (404 uniforme en cas d'échec).

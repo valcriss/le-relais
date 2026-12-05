@@ -22,6 +22,8 @@ type CommandResult struct {
 	Bytes      int64  `json:"bytes"`
 	SHA256     string `json:"sha256"`
 	DurationMs int64  `json:"durationMs"`
+	// Artifact : la sortie standard a été conservée dans le répertoire de travail (Output = stdout).
+	Artifact bool `json:"artifact"`
 	// StderrTail : fin de la sortie d'erreur, expurgée des valeurs secrètes de l'environnement de la commande.
 	StderrTail string `json:"stderrTail"`
 }
@@ -162,6 +164,7 @@ func RunCommand(ctx context.Context, c policy.Command, stage Stage, runID, out s
 	runErr := cmd.Run()
 	res.DurationMs = time.Since(start).Milliseconds()
 	res.Bytes, res.SHA256 = lim.n, hex.EncodeToString(h.Sum(nil))
+	res.Artifact = outPath != ""
 	res.StderrTail = redact(string(errTail.b), secrets)
 	discard := func() {
 		if outPath != "" {

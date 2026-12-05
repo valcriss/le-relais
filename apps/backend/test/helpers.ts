@@ -21,6 +21,7 @@ import type {
   ReferentDirectory,
 } from '../src/modules/continuity/application/ports.js';
 import type { TxtResolver } from '../src/modules/continuity/application/notification.service.js';
+import type { AgentOpsPort } from '../src/modules/recipes/application/agent-ops.js';
 
 export const TEST_URL =
   process.env['TEST_DATABASE_URL'] ?? 'postgresql://postgres@127.0.0.1:55432/relais_test';
@@ -160,7 +161,12 @@ export async function makeApp(
   clock = new FakeClock(),
   overrides: Partial<Config> = {},
   mailer: Mailer = new RecordingMailer(),
-  extra: { courier?: Courier; referents?: ReferentDirectory; resolver?: TxtResolver } = {},
+  extra: {
+    courier?: Courier;
+    referents?: ReferentDirectory;
+    resolver?: TxtResolver;
+    ops?: AgentOpsPort;
+  } = {},
 ): Promise<{ app: FastifyInstance; clock: FakeClock }> {
   const app = await buildApp(
     { ...config, ...overrides },

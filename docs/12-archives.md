@@ -17,3 +17,6 @@ README.md, manifest.json (versions, ressources, date), checksums.sha256, databas
 
 ## Acceptation
 Archive corrompue, transferts partiels, reprise, TTL, révocation, ACL, nettoyage suspendu, quota, protection, restauration de fixture et absence de fuite de données entre racines.
+
+## Implémentation (lot 7, ADR 0020 proposé)
+Archive `.tar.gz` (ou `.enc` chiffrée AES-256-GCM) contenant `README.md`, `manifest.json`, `checksums.sha256`, `files/`, `commands/`. Destinations : répertoires `archives` de la politique locale d'un agent. Dépôt atomique sans écrasement + relecture, contrôle d'intégrité à la demande, rétention `keepLast` (archives protégées exclues, suspendue pendant la continuité active), liens de partage ≤ 72 h / ≤ 10 téléchargements, révocables, empreinte seule stockée. Non livré : S3, Rclone, SFTP, destinations locales à la console.

@@ -26,7 +26,16 @@ export const AGENT: AgentView = {
   lastSeenAt: '2026-12-05T08:00:00.000Z',
   certExpiresAt: '2027-03-01T00:00:00.000Z',
   health: {},
-  resources: [{ id: 'media', kind: 'files', label: 'Médias', available: true, freeBytes: 2048 }],
+  resources: [
+    {
+      id: 'media',
+      kind: 'files',
+      label: 'Médias',
+      available: true,
+      freeBytes: 2048,
+      disruptive: false,
+    },
+  ],
 };
 
 export const LISTING: RemoteListing = {
