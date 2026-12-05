@@ -21,6 +21,10 @@ const (
 	CodeExpired       = "expired"
 	CodeBadJob        = "bad_job"
 	CodeInternal      = "internal"
+	CodeDiskFull      = "disk_full"
+	CodeTimeout       = "timeout"
+	CodeIntegrity     = "integrity_failed"
+	CodeExists        = "already_exists"
 )
 
 // Error porte un code stable destiné à la console.

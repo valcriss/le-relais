@@ -16,8 +16,20 @@ import (
 	"strings"
 )
 
-// KindFiles est le seul type de ressource du lot 6 (lecture seule d'un répertoire).
-const KindFiles = "files"
+// Types de ressource : « files » (répertoire lu en lecture seule), « archives » (répertoire de destination où
+// l'agent dépose des archives, lues et supprimées seulement par leur nom).
+const (
+	KindFiles    = "files"
+	KindArchives = "archives"
+)
+
+// Bornes et valeurs par défaut des commandes locales.
+const (
+	DefaultTimeoutSec  = 600
+	MaxTimeoutSec      = 7200
+	DefaultMaxOutputMB = 20480
+	DefaultMinFreeMB   = 512
+)
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
@@ -29,9 +41,30 @@ type Resource struct {
 	Root  string `json:"root"`
 }
 
-// Policy est la liste immuable des ressources déclarées par l'opérateur de l'agent.
+// Command est une commande LOCALE préautorisée : exécutable et arguments FIXES, décidés par l'opérateur de
+// l'agent. La console ne choisit que l'identifiant ; elle ne peut ni ajouter, ni modifier un argument.
+type Command struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// Argv : chemin absolu de l'exécutable puis arguments fixes (jamais d'interpréteur de shell implicite).
+	Argv []string `json:"argv"`
+	// Env : variables fixes ; EnvFile : fichier local KEY=VALUE (secrets de la base, jamais transmis à la console).
+	Env        map[string]string `json:"env"`
+	EnvFile    string            `json:"envFile"`
+	TimeoutSec int               `json:"timeoutSec"`
+	// Disruptive : la commande interrompt un service (arrêt, redémarrage) : confirmation renforcée côté console.
+	Disruptive bool `json:"disruptive"`
+	// Output : « stdout » (sortie standard conservée comme artefact, ex. un dump) ou « none ».
+	Output      string `json:"output"`
+	MaxOutputMB int    `json:"maxOutputMB"`
+}
+
+// Policy est la liste immuable des ressources et commandes déclarées par l'opérateur de l'agent.
 type Policy struct {
 	Resources []Resource `json:"resources"`
+	Commands  []Command  `json:"commands"`
+	// MinFreeMB : espace libre minimal exigé avant toute opération qui écrit (défaut 512 Mo).
+	MinFreeMB int `json:"minFreeMB"`
 }
 
 // Load lit et valide un fichier de politique. Tout champ inconnu est refusé (pas de configuration silencieusement ignorée).
@@ -54,8 +87,14 @@ func Parse(raw []byte) (*Policy, error) {
 	if dec.More() {
 		return nil, errors.New("politique invalide : contenu après l'objet")
 	}
-	if len(p.Resources) == 0 {
-		return nil, errors.New("politique invalide : aucune ressource déclarée")
+	if len(p.Resources) == 0 && len(p.Commands) == 0 {
+		return nil, errors.New("politique invalide : aucune ressource ni commande déclarée")
+	}
+	if p.MinFreeMB < 0 {
+		return nil, errors.New("politique invalide : minFreeMB négatif")
+	}
+	if p.MinFreeMB == 0 {
+		p.MinFreeMB = DefaultMinFreeMB
 	}
 	seen := map[string]bool{}
 	for i := range p.Resources {
@@ -67,7 +106,7 @@ func Parse(raw []byte) (*Policy, error) {
 			return nil, fmt.Errorf("ressource %q déclarée deux fois", r.ID)
 		}
 		seen[r.ID] = true
-		if r.Kind != KindFiles {
+		if r.Kind != KindFiles && r.Kind != KindArchives {
 			return nil, fmt.Errorf("ressource %q : type %q non pris en charge", r.ID, r.Kind)
 		}
 		r.Label = strings.TrimSpace(r.Label)
@@ -79,7 +118,76 @@ func Parse(raw []byte) (*Policy, error) {
 		}
 		r.Root = filepath.Clean(r.Root)
 	}
+	for i := range p.Commands {
+		if err := checkCommand(&p.Commands[i], i, seen); err != nil {
+			return nil, err
+		}
+	}
 	return &p, nil
+}
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+
+// checkCommand valide une commande locale et applique ses valeurs par défaut. Les identifiants de commandes
+// partagent l'espace des identifiants de ressources (la console les désigne de la même façon).
+func checkCommand(c *Command, i int, seen map[string]bool) error {
+	if !idPattern.MatchString(c.ID) {
+		return fmt.Errorf("commande %d : identifiant invalide", i+1)
+	}
+	if seen[c.ID] {
+		return fmt.Errorf("identifiant %q déclaré deux fois", c.ID)
+	}
+	seen[c.ID] = true
+	c.Label = strings.TrimSpace(c.Label)
+	if c.Label == "" || len(c.Label) > 100 {
+		return fmt.Errorf("commande %q : libellé requis (100 caractères au plus)", c.ID)
+	}
+	if len(c.Argv) == 0 || len(c.Argv) > 64 || !filepath.IsAbs(c.Argv[0]) {
+		return fmt.Errorf("commande %q : argv doit commencer par un chemin absolu (64 éléments au plus)", c.ID)
+	}
+	for _, a := range c.Argv {
+		if strings.ContainsRune(a, 0) || len(a) > 4096 {
+			return fmt.Errorf("commande %q : argument invalide", c.ID)
+		}
+	}
+	for k, v := range c.Env {
+		if !envName.MatchString(k) || strings.ContainsRune(v, 0) {
+			return fmt.Errorf("commande %q : variable d'environnement invalide", c.ID)
+		}
+	}
+	if c.EnvFile != "" && !filepath.IsAbs(c.EnvFile) {
+		return fmt.Errorf("commande %q : envFile doit être un chemin absolu", c.ID)
+	}
+	if c.TimeoutSec == 0 {
+		c.TimeoutSec = DefaultTimeoutSec
+	}
+	if c.TimeoutSec < 1 || c.TimeoutSec > MaxTimeoutSec {
+		return fmt.Errorf("commande %q : timeoutSec hors limites (1 à %d)", c.ID, MaxTimeoutSec)
+	}
+	switch c.Output {
+	case "":
+		c.Output = "none"
+	case "none", "stdout":
+	default:
+		return fmt.Errorf("commande %q : output doit être « stdout » ou « none »", c.ID)
+	}
+	if c.MaxOutputMB < 0 {
+		return fmt.Errorf("commande %q : maxOutputMB négatif", c.ID)
+	}
+	if c.MaxOutputMB == 0 {
+		c.MaxOutputMB = DefaultMaxOutputMB
+	}
+	return nil
+}
+
+// FindCommand retourne la commande locale portant cet identifiant.
+func (p *Policy) FindCommand(id string) (Command, bool) {
+	for _, c := range p.Commands {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return Command{}, false
 }
 
 // Find retourne la ressource déclarée localement portant cet identifiant.

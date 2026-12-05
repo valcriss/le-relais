@@ -1,13 +1,15 @@
 // Commande relais-agent : agent technique de la console Le Relais (lot 6).
 //
 // L'agent se connecte EN SORTIE à la console (HTTPS, TLS 1.3, certificat client) et n'exécute que des lectures
-// de fichiers sur les ressources déclarées par sa politique locale. Il n'expose aucune capacité d'exécution :
-// ni commande libre, ni SSH, ni accès Docker, ni découverte automatique de ressources.
+// de fichiers sur les ressources déclarées par sa politique locale, et (lot 7) les opérations de sauvegarde
+// préautorisées : commandes identifiées par un ID de la politique (jamais d'argument libre), empaquetage, dépôt.
+// Il n'expose ni commande libre, ni SSH, ni accès Docker, ni découverte automatique de ressources.
 package main
 
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"fmt"
@@ -24,12 +26,13 @@ import (
 	"github.com/valcriss/le-relais/apps/agent/internal/console"
 	"github.com/valcriss/le-relais/apps/agent/internal/guard"
 	"github.com/valcriss/le-relais/apps/agent/internal/identity"
+	"github.com/valcriss/le-relais/apps/agent/internal/ops"
 	"github.com/valcriss/le-relais/apps/agent/internal/policy"
 	"github.com/valcriss/le-relais/apps/agent/internal/runner"
 	"github.com/valcriss/le-relais/apps/agent/internal/version"
 )
 
-const usage = "usage : relais-agent <enroll|run|healthcheck|version> [options]"
+const usage = "usage : relais-agent <enroll|run|healthcheck|decrypt|version> [options]"
 
 const (
 	defaultState  = "/var/lib/relais-agent"
@@ -60,6 +63,8 @@ func execute(ctx context.Context, args []string, getenv env, out, errOut io.Writ
 		return healthcheck(args[1:], getenv, out, errOut)
 	case "enroll":
 		return enroll(ctx, args[1:], getenv, out, errOut)
+	case "decrypt":
+		return decrypt(args[1:], out, errOut)
 	case "run":
 		return run(ctx, args[1:], getenv, out, errOut)
 	default:
@@ -210,6 +215,7 @@ func run(ctx context.Context, args []string, getenv env, out, errOut io.Writer) 
 	defer client.Close()
 	r := &runner.Runner{
 		Policy:  pol,
+		Stage:   ops.Stage{Dir: filepath.Join(*state, "staging")},
 		Link:    client,
 		Replay:  guard.NewReplay(time.Now, 4096),
 		Log:     log,
@@ -249,5 +255,45 @@ func run(ctx context.Context, args []string, getenv env, out, errOut io.Writer) 
 		return 1
 	}
 	fmt.Fprintln(out, "agent arrêté")
+	return 0
+}
+
+// decrypt déchiffre une archive RELAISENC1 hors de Le Relais : relais-agent decrypt --key-file <clé> <entrée> <sortie>.
+// La clé (32 octets, base64) est lue dans un fichier, jamais en argument ; la sortie n'écrase aucun fichier existant.
+func decrypt(args []string, out, errOut io.Writer) int {
+	fs := newFlags("decrypt", errOut)
+	keyFile := fs.String("key-file", "", "fichier contenant la clé (base64)")
+	if fs.Parse(args) != nil || fs.NArg() != 2 || *keyFile == "" {
+		fmt.Fprintln(errOut, "usage : relais-agent decrypt --key-file <clé> <entrée> <sortie>")
+		return 2
+	}
+	raw, err := os.ReadFile(*keyFile)
+	if err != nil {
+		fmt.Fprintln(errOut, "clé illisible")
+		return 1
+	}
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	if err != nil || len(key) != ops.KeySize {
+		fmt.Fprintln(errOut, "clé invalide : 32 octets encodés en base64 attendus")
+		return 1
+	}
+	in, err := os.Open(fs.Arg(0))
+	if err != nil {
+		fmt.Fprintln(errOut, "entrée illisible")
+		return 1
+	}
+	defer in.Close()
+	dst, err := os.OpenFile(fs.Arg(1), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		fmt.Fprintln(errOut, "sortie impossible (le fichier existe-t-il déjà ?)")
+		return 1
+	}
+	if err := ops.Decrypt(dst, in, key); err != nil || dst.Close() != nil {
+		dst.Close()
+		os.Remove(fs.Arg(1))
+		fmt.Fprintln(errOut, ops.ErrDecrypt)
+		return 1
+	}
+	fmt.Fprintln(out, "archive déchiffrée")
 	return 0
 }

@@ -9,7 +9,7 @@ echo "$out"
 declare -A min=(
   [internal/guard]=100 [internal/policy]=100
   [internal/safefs]=90 [internal/console]=95 [internal/runner]=95
-  [internal/identity]=90 [internal/sysinfo]=100 [cmd/agent]=85
+  [internal/ops]=90 [internal/identity]=90 [internal/sysinfo]=100 [cmd/agent]=85
 )
 fail=0
 for pkg in "${!min[@]}"; do
