@@ -7,6 +7,7 @@ import { generateRecoveryCode } from '../src/modules/identity/domain/recovery-co
 import type { PasswordHasher } from '../src/modules/identity/infrastructure/password-hasher.js';
 import { newTotpSecret, totpCodeAt } from '../src/modules/identity/infrastructure/totp.js';
 import { TOTP_CONTEXT } from '../src/modules/identity/application/auth.service.js';
+import type { Mailer, MailMessage } from '../src/modules/identity/infrastructure/mailer.js';
 import type { Clock } from '../src/shared/clock.js';
 import { Keyring } from '../src/shared/keyring.js';
 
@@ -27,6 +28,10 @@ export const config: Config = {
   cookieSecure: true,
   masterKeyFile: '/dev/null',
   setupTokenFile: '/dev/null',
+  webauthnRpId: 'localhost',
+  webauthnRpName: 'Le Relais (test)',
+  smtpUrl: undefined,
+  mailFrom: 'Le Relais <test@relais.invalid>',
 };
 
 export const keyring = new Keyring(Buffer.alloc(32, 7));
@@ -47,16 +52,33 @@ export class FakeClock implements Clock {
   }
 }
 
+/** Transport de test : enregistre les messages en mémoire, ne joint jamais un destinataire réel. */
+export class RecordingMailer implements Mailer {
+  readonly enabled = true;
+  readonly sent: MailMessage[] = [];
+  failNext = false;
+  async send(m: MailMessage): Promise<void> {
+    if (this.failNext) {
+      this.failNext = false;
+      throw new Error('smtp_down');
+    }
+    this.sent.push(m);
+  }
+}
+
 export const db: Db = createDb(TEST_URL);
 
 export async function resetDb(): Promise<void> {
   // TRUNCATE ne déclenche pas le verrou d'ajout seul de l'audit (réservé à la remise à zéro des tests).
-  await db.$executeRawUnsafe('TRUNCATE "Session","RecoveryCode","Owner","AuditEvent" CASCADE');
+  await db.$executeRawUnsafe(
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent" CASCADE',
+  );
 }
 
 export async function makeApp(
   clock = new FakeClock(),
   overrides: Partial<Config> = {},
+  mailer: Mailer = new RecordingMailer(),
 ): Promise<{ app: FastifyInstance; clock: FakeClock }> {
   const app = await buildApp(
     { ...config, ...overrides },
@@ -66,6 +88,7 @@ export async function makeApp(
       setupToken: SETUP_TOKEN,
       clock,
       hasher: fastHasher,
+      mailer,
     },
   );
   return { app, clock };

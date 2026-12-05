@@ -11,12 +11,22 @@ import type { Keyring } from './shared/keyring.js';
 import { registerHealthRoutes } from './modules/health/presentation/routes.js';
 import { AuditService } from './modules/identity/application/audit.service.js';
 import { AuthService } from './modules/identity/application/auth.service.js';
+import { LockdownService } from './modules/identity/application/lockdown.service.js';
+import { LoginHistoryService } from './modules/identity/application/login-history.service.js';
+import { PasskeyService } from './modules/identity/application/passkey.service.js';
+import { RecoveryCodeService } from './modules/identity/application/recovery-code.service.js';
 import { SessionService } from './modules/identity/application/session.service.js';
 import { SetupService } from './modules/identity/application/setup.service.js';
 import {
   type PasswordHasher,
   argon2Hasher,
 } from './modules/identity/infrastructure/password-hasher.js';
+import {
+  type Mailer,
+  disabledMailer,
+  smtpMailer,
+} from './modules/identity/infrastructure/mailer.js';
+import { WebAuthn } from './modules/identity/infrastructure/webauthn.js';
 import {
   SESSION_COOKIE_PLAIN,
   SESSION_COOKIE_SECURE,
@@ -29,6 +39,8 @@ export interface AppDeps {
   setupToken: string;
   clock?: Clock;
   hasher?: PasswordHasher;
+  /** Transport e-mail ; par défaut SMTP explicite (RELAIS_SMTP_URL) ou désactivé. Jamais de repli réel. */
+  mailer?: Mailer;
 }
 
 const CORRELATION = /^[A-Za-z0-9-]{8,64}$/;
@@ -104,7 +116,28 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
 
   const sessions = new SessionService(deps.db, deps.keyring, clock);
   const audit = new AuditService(deps.db, clock);
-  const auth = new AuthService(deps.db, deps.keyring, clock, hasher, sessions, audit);
+  const origin = new URL(config.publicUrl).origin;
+  const mailer =
+    deps.mailer ?? (config.smtpUrl ? smtpMailer(config.smtpUrl, config.mailFrom) : disabledMailer);
+  const webauthn = new WebAuthn({
+    rpId: config.webauthnRpId,
+    rpName: config.webauthnRpName,
+    origin,
+  });
+  const passkeys = new PasskeyService(deps.db, webauthn, sessions, audit, clock);
+  const recoveryCodes = new RecoveryCodeService(deps.db, deps.keyring, audit);
+  const history = new LoginHistoryService(deps.db, clock, mailer, audit);
+  const lockdown = new LockdownService(deps.db, clock, sessions, audit);
+  const auth = new AuthService(
+    deps.db,
+    deps.keyring,
+    clock,
+    hasher,
+    sessions,
+    audit,
+    passkeys,
+    history,
+  );
   const setup = new SetupService(
     deps.db,
     deps.keyring,
@@ -113,16 +146,23 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     sessions,
     audit,
     deps.setupToken,
+    passkeys,
+    recoveryCodes,
+    history,
     auth,
   );
   registerIdentityRoutes(app, {
     auth,
     setup,
     audit,
+    passkeys,
+    recoveryCodes,
+    history,
+    lockdown,
     sessions,
     cookieSecure: config.cookieSecure,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
-    publicOrigin: new URL(config.publicUrl).origin,
+    publicOrigin: origin,
   });
   return app;
 }

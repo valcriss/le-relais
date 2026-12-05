@@ -34,11 +34,21 @@ export class SessionService {
         : POLICIES.fullAbsoluteMs;
   }
 
+  /** Jeton CSRF dérivé du jeton de session (HMAC) : restituable à la SPA après rechargement, sans second secret stocké. */
+  csrfFor(sessionToken: string): string {
+    return this.keyring.hash('csrf-token', sessionToken);
+  }
+
   /** Toute ouverture ou élévation émet un NOUVEAU jeton (anti-fixation) ; les jetons ne sont jamais stockés en clair. */
-  async issue(ownerId: string, stage: SessionStage, userAgent?: string): Promise<IssuedSession> {
+  async issue(
+    ownerId: string,
+    stage: SessionStage,
+    userAgent?: string,
+    ip?: string,
+  ): Promise<IssuedSession> {
     const now = this.clock.now();
     const token = randomToken();
-    const csrfToken = randomToken();
+    const csrfToken = this.csrfFor(token);
     const maxAgeMs = this.lifetime(stage);
     const row = await this.db.session.create({
       data: {
@@ -50,6 +60,7 @@ export class SessionService {
         expiresAt: new Date(now.getTime() + maxAgeMs),
         reauthAt: stage === 'full' ? now : null,
         userAgent: userAgent?.slice(0, 200) ?? null,
+        ip: ip?.slice(0, 64) ?? null,
       },
     });
     return { token, csrfToken, id: row.id, maxAgeMs };
@@ -84,9 +95,31 @@ export class SessionService {
     old: ActiveSession,
     stage: SessionStage,
     userAgent?: string,
+    ip?: string,
   ): Promise<IssuedSession> {
     await this.revoke(old.id);
-    return this.issue(old.ownerId, stage, userAgent);
+    return this.issue(old.ownerId, stage, userAgent, ip);
+  }
+
+  /** Mémorise le défi WebAuthn de la session (remplace le précédent), préfixé par son usage. */
+  async setChallenge(id: string, purpose: 'register' | 'login', challenge: string): Promise<void> {
+    await this.db.session.update({
+      where: { id },
+      data: { webauthnChallenge: `${purpose}:${challenge}` },
+    });
+  }
+
+  /** Consomme le défi (usage unique, atomique) ; null s'il est absent, déjà consommé ou d'un autre usage. */
+  async takeChallenge(id: string, purpose: 'register' | 'login'): Promise<string | null> {
+    const { webauthnChallenge: stored } = await this.db.session.findUniqueOrThrow({
+      where: { id },
+    });
+    if (!stored?.startsWith(`${purpose}:`)) return null;
+    const taken = await this.db.session.updateMany({
+      where: { id, webauthnChallenge: stored },
+      data: { webauthnChallenge: null },
+    });
+    return taken.count === 1 ? stored.slice(purpose.length + 1) : null;
   }
 
   async markReauthenticated(id: string): Promise<void> {
@@ -134,6 +167,7 @@ export class SessionService {
       createdAt: r.createdAt.toISOString(),
       lastSeenAt: r.lastSeenAt.toISOString(),
       userAgent: r.userAgent,
+      ip: r.ip,
       current: r.id === currentId,
     }));
   }

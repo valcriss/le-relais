@@ -19,9 +19,12 @@ model Owner {
   failedAttempts   Int            @default(0)
   lockedUntil      DateTime?
   setupComplete    Boolean        @default(false)
+  lockdownAt       DateTime?
   createdAt        DateTime       @default(now())
   recoveryCodes    RecoveryCode[]
   sessions         Session[]
+  passkeys         Passkey[]
+  loginEvents      LoginEvent[]
 }
 
 model RecoveryCode {
@@ -32,6 +35,36 @@ model RecoveryCode {
   owner    Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId])
+}
+
+model Passkey {
+  id           String    @id @default(uuid(7))
+  ownerId      String
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      BigInt    @default(0)
+  transports   String[]
+  name         String
+  deviceType   String
+  backedUp     Boolean
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+  owner        Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+model LoginEvent {
+  id        String   @id @default(uuid(7))
+  ownerId   String
+  at        DateTime @default(now())
+  result    String
+  method    String
+  ip        String?
+  userAgent String?
+  owner     Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, at])
 }
 
 enum SessionStage {
@@ -52,6 +85,9 @@ model Session {
   reauthAt      DateTime?
   revokedAt     DateTime?
   userAgent     String?
+  ip            String?
+  // Défi WebAuthn en cours, préfixé par son usage (register: / login:) ; à usage unique.
+  webauthnChallenge String?
   owner         Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId])

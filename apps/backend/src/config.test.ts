@@ -23,6 +23,10 @@ describe('loadConfig', () => {
       cookieSecure: true,
       masterKeyFile: base.RELAIS_MASTER_KEY_FILE,
       setupTokenFile: base.RELAIS_SETUP_TOKEN_FILE,
+      webauthnRpId: 'relais.exemple.test',
+      webauthnRpName: 'Le Relais',
+      smtpUrl: undefined,
+      mailFrom: 'Le Relais <securite@relais.invalid>',
     });
   });
 
@@ -76,6 +80,30 @@ describe('loadConfig', () => {
   it('rejette une URL publique invalide', () => {
     expect(() => loadConfig({ ...base, RELAIS_PUBLIC_URL: 'pas une url' })).toThrow(
       'RELAIS_PUBLIC_URL invalide',
+    );
+  });
+
+  it('configure WebAuthn et le transport e-mail explicitement', () => {
+    const c = loadConfig({
+      ...base,
+      RELAIS_WEBAUTHN_RP_ID: 'exemple.test',
+      RELAIS_WEBAUTHN_RP_NAME: 'Relais perso',
+      RELAIS_SMTP_URL: 'smtp://127.0.0.1:51025',
+      RELAIS_MAIL_FROM: 'a@exemple.test',
+    });
+    expect(c).toMatchObject({
+      webauthnRpId: 'exemple.test',
+      webauthnRpName: 'Relais perso',
+      smtpUrl: 'smtp://127.0.0.1:51025',
+      mailFrom: 'a@exemple.test',
+    });
+  });
+
+  it("lit l'URL SMTP depuis un fichier secret", () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'relais-cfg-')), 'smtp');
+    writeFileSync(file, 'smtp://127.0.0.1:51025\n');
+    expect(loadConfig({ ...base, RELAIS_SMTP_URL_FILE: file }).smtpUrl).toBe(
+      'smtp://127.0.0.1:51025',
     );
   });
 });

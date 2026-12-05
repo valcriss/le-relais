@@ -13,6 +13,6 @@ services:
   mailpit:
     image: axllent/mailpit:v1.27
     networks: [isolated]
-    ports: ['127.0.0.1:58025:8025']
+    ports: ['127.0.0.1:58025:8025', '127.0.0.1:51025:1025'] # API HTTP et SMTP, loopback uniquement
 networks:
   isolated: {} # ports publiés sur 127.0.0.1 uniquement ; aucune donnée réelle
