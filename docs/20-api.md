@@ -43,3 +43,21 @@ Préfixe /api/v1. Toutes les mutations exigent l'en-tête X-CSRF-Token (sauf /se
 | GET /auth/recovery-codes ; POST /auth/recovery-codes/regenerate | complète (réauth pour la régénération) | codes de secours |
 | GET /auth/login-history | complète | historique |
 | GET/POST/DELETE /security/lockdown | complète (réauth pour POST/DELETE) | verrouillage d'urgence |
+
+## Routes implémentées (lot 3)
+Préfixe /api/v1, session administrateur complète requise partout (refus par défaut : 401 sans session). Mutations avec X-CSRF-Token. « réauth » : réauthentification récente exigée. Une ressource inexistante et une ressource non autorisée répondent toutes deux 404 (anti-divulgation). Pagination des listes : `limit` et `offset` (chaînes numériques).
+
+| Route | Rôle |
+|---|---|
+| GET /templates | les dix modèles intégrés (immuables, ADR 0007) |
+| GET /folders?search=&limit=&offset= ; POST /folders | liste filtrée par droits (recherche sur le nom) ; création (modèle, nom, parent) |
+| GET/PATCH/DELETE /folders/{id} | fiche ; modification avec contrôle de version (409 `version_conflict`) ; suppression (réauth) |
+| POST /folders/{id}/move-preview ; POST /folders/{id}/move | aperçu des changements de droits ; déplacement (409 `folder_cycle`, 403 `reauth_required` si des droits sont perdus, `confirmLosses` obligatoire) |
+| GET/POST /trusted-users ; DELETE /trusted-users/{id} | personnes de confiance (profil minimal avant le lot 5 ; suppression : réauth) |
+| GET/PUT /roots/{id}/grants | droits d'une RACINE uniquement (409 `not_a_root` sinon ; PUT : réauth) |
+| GET /admin/preview/{trustedUserId} | aperçu en lecture seule des dossiers visibles par une personne |
+| GET/POST /contacts ; PATCH/DELETE /contacts/{id} | annuaire global |
+| GET /folders/{id}/contacts ; PUT/DELETE /folders/{id}/contacts/{contactId} | association contact-dossier (rôle, priorité, circonstances) |
+| GET/POST /folders/{id}/procedures ; PATCH/DELETE /procedures/{id} | procédures Markdown |
+| GET/POST /folders/{id}/documents ; PATCH/DELETE /documents/{id} | documents internes ; dépôt en flux `application/octet-stream` (nom dans `X-File-Name`, limite `RELAIS_MAX_UPLOAD_MB`) |
+| GET /documents/{id}/content?inline=0\|1 | contenu déchiffré à la volée, Range supporté (416 si invalide) ; aperçu en ligne limité aux types sûrs, CSP `default-src 'none'`, `nosniff` |

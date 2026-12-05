@@ -24,3 +24,5 @@ Ce schéma est une proposition logique à traduire en Prisma et contraintes SQL 
 
 ## Invariants
 Pas de cycles dossier/tâches ; aucune ACL descendant ; racine résolue côté serveur. Les enfants n'ont aucun droit propre. Token non expirant mais conditionné plan et révocation. Les données simulation ne peuvent pas référencer une exécution réelle. Secrets techniques référencés uniquement. Versions recette immuables après lancement. Un seul plan actif, historique des activations. Ressources et archives reliées au dossier propriétaire ; partage contrôlé, pas de fuite par agrégats. Déplacement atomique avec aperçu droits. Modèle des templates en tables dédiées ou JSON validé/versionné selon besoin.
+
+> Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.

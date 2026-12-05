@@ -11,3 +11,5 @@ Recalculer droits effectifs et afficher les gains/pertes avant validation. Dépl
 
 ## Acceptation
 Tester accès direct ID, listes, recherche, compteurs, SSE, fichiers, miniatures, archives, exports, logs et tâches inter-dossiers ; aucun nom ou métadonnée interdite. Refus hors activation. Tester nouveau descendant et déplacement concurrent. Vérifier autorisation avant lancement et durant opérations longues, avec finalisation de sécurité indépendante.
+
+> Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.

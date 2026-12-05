@@ -56,6 +56,8 @@ const config: Config = {
   smtpUrl: smtp,
   mailFrom: 'Le Relais <e2e@relais.invalid>',
   authRateLimit: 1000,
+  // Les parcours E2E enchaînent des centaines de requêtes depuis une seule adresse.
+  apiRateLimit: 100_000,
   storageDir: join(tmpdir(), 'relais-e2e-files'),
   maxUploadBytes: 5 * 1024 * 1024,
 };

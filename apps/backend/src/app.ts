@@ -119,7 +119,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
 
   await app.register(helmet);
   await app.register(cookie);
-  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute' });
+  await app.register(rateLimit, { global: true, max: config.apiRateLimit, timeWindow: '1 minute' });
   registerHealthRoutes(app, config);
 
   const sessions = new SessionService(deps.db, deps.keyring, clock);

@@ -18,6 +18,8 @@ export interface Config {
   mailFrom: string;
   /** Requêtes par minute et par IP sur les routes d'authentification (défaut 10, ADR 0014). */
   authRateLimit: number;
+  /** Requêtes API par minute et par adresse (toutes routes) ; 300 par défaut. */
+  apiRateLimit: number;
   /** Répertoire des documents internes chiffrés (volume dédié, hors webroot). */
   storageDir: string;
   /** Taille maximale d'un document déposé, en octets. */
@@ -58,6 +60,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(authRateLimit) || authRateLimit < 1) {
     throw new Error('RELAIS_AUTH_RATE_LIMIT invalide');
   }
+  const apiRateLimit = Number(env['RELAIS_API_RATE_LIMIT'] ?? '300');
+  if (!Number.isInteger(apiRateLimit) || apiRateLimit < 1) {
+    throw new Error('RELAIS_API_RATE_LIMIT invalide');
+  }
   const maxUploadMb = Number(env['RELAIS_MAX_UPLOAD_MB'] ?? '100');
   if (!Number.isInteger(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > 10_240) {
     throw new Error('RELAIS_MAX_UPLOAD_MB invalide');
@@ -82,6 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     smtpUrl,
     mailFrom: env['RELAIS_MAIL_FROM'] ?? 'Le Relais <securite@relais.invalid>',
     authRateLimit,
+    apiRateLimit,
     storageDir: env['RELAIS_STORAGE_DIR'] || '/var/lib/relais/files',
     maxUploadBytes: maxUploadMb * 1024 * 1024,
   };

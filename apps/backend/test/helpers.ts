@@ -35,6 +35,7 @@ export const config: Config = {
   smtpUrl: undefined,
   mailFrom: 'Le Relais <test@relais.invalid>',
   authRateLimit: 10,
+  apiRateLimit: 300,
   storageDir: join(tmpdir(), 'relais-test-files'),
   maxUploadBytes: 1024 * 1024,
 };

@@ -10,3 +10,5 @@ Fichiers internes hors webroot, chiffrement obligatoire, clé hors DB, TLS, auto
 
 ## Disponibilité
 Agent absent : indiquer état, dernière disponibilité, instructions alternatives et hébergeur ; documents internes accessibles. Limites de taille/espace et nettoyage temporaires. Tests de traversal, symlink, téléchargement interrompu, fichier volumineux, ACL, miniature et panne agent.
+
+> Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.
