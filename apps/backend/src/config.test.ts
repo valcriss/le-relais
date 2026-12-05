@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       webauthnRpName: 'Le Relais',
       smtpUrl: undefined,
       mailFrom: 'Le Relais <securite@relais.invalid>',
+      authRateLimit: 10,
     });
   });
 
@@ -83,6 +84,11 @@ describe('loadConfig', () => {
     );
   });
 
+  it('une variable WebAuthn vide (Compose) retombe sur la valeur par défaut', () => {
+    const c = loadConfig({ ...base, RELAIS_WEBAUTHN_RP_ID: '', RELAIS_WEBAUTHN_RP_NAME: '' });
+    expect([c.webauthnRpId, c.webauthnRpName]).toEqual(['relais.exemple.test', 'Le Relais']);
+  });
+
   it('configure WebAuthn et le transport e-mail explicitement', () => {
     const c = loadConfig({
       ...base,
@@ -105,5 +111,15 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, RELAIS_SMTP_URL_FILE: file }).smtpUrl).toBe(
       'smtp://127.0.0.1:51025',
     );
+  });
+
+  it.each(['0', 'abc', '1.5'])('rejette une limite de débit invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_AUTH_RATE_LIMIT: v })).toThrow(
+      'RELAIS_AUTH_RATE_LIMIT invalide',
+    );
+  });
+
+  it('accepte une limite de débit explicite', () => {
+    expect(loadConfig({ ...base, RELAIS_AUTH_RATE_LIMIT: '50' }).authRateLimit).toBe(50);
   });
 });

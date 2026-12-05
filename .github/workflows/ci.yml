@@ -56,8 +56,25 @@ jobs:
           retention-days: 14
 
   e2e:
-    name: E2E Playwright (prototype, accessibilité, visuel)
+    name: E2E Playwright (prototype, authentification, accessibilité, visuel)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_DB: relais_test
+          POSTGRES_USER: relais_test
+          POSTGRES_PASSWORD: test-uniquement
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U relais_test" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '8025:8025']
+    env:
+      TEST_DATABASE_URL: postgresql://relais_test:test-uniquement@localhost:5432/relais_test
+      MAILPIT_SMTP_URL: smtp://localhost:1025
+      MAILPIT_API_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -66,6 +83,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:packages
+      - run: pnpm --filter @relais/backend run generate
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:e2e
       - uses: actions/upload-artifact@v4

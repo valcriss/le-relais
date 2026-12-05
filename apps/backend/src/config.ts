@@ -16,6 +16,8 @@ export interface Config {
   /** Transport SMTP explicite ; absent = aucun e-mail envoyé (jamais de repli vers un serveur réel). */
   smtpUrl: string | undefined;
   mailFrom: string;
+  /** Requêtes par minute et par IP sur les routes d'authentification (défaut 10, ADR 0014). */
+  authRateLimit: number;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -48,6 +50,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   } catch {
     throw new Error('RELAIS_PUBLIC_URL invalide');
   }
+  const authRateLimit = Number(env['RELAIS_AUTH_RATE_LIMIT'] ?? '10');
+  if (!Number.isInteger(authRateLimit) || authRateLimit < 1) {
+    throw new Error('RELAIS_AUTH_RATE_LIMIT invalide');
+  }
   const smtpUrl =
     env['RELAIS_SMTP_URL_FILE'] || env['RELAIS_SMTP_URL']
       ? fromEnvOrFile(env, 'RELAIS_SMTP_URL')
@@ -63,9 +69,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     masterKeyFile: required(env, 'RELAIS_MASTER_KEY_FILE'),
     setupTokenFile: required(env, 'RELAIS_SETUP_TOKEN_FILE'),
     // À fixer explicitement avant production (ADR 0014) ; par défaut, le nom d'hôte de l'URL publique.
-    webauthnRpId: env['RELAIS_WEBAUTHN_RP_ID'] ?? new URL(publicUrl).hostname,
-    webauthnRpName: env['RELAIS_WEBAUTHN_RP_NAME'] ?? 'Le Relais',
+    webauthnRpId: env['RELAIS_WEBAUTHN_RP_ID'] || new URL(publicUrl).hostname,
+    webauthnRpName: env['RELAIS_WEBAUTHN_RP_NAME'] || 'Le Relais',
     smtpUrl,
     mailFrom: env['RELAIS_MAIL_FROM'] ?? 'Le Relais <securite@relais.invalid>',
+    authRateLimit,
   };
 }

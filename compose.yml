@@ -27,6 +27,8 @@ services:
       RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
       RELAIS_PUBLIC_URL: ${RELAIS_PUBLIC_URL:-http://localhost:4200}
       RELAIS_COOKIE_SECURE: ${RELAIS_COOKIE_SECURE:-true}
+      # RP ID WebAuthn : DÉCISION DU PROPRIÉTAIRE avant production (ADR 0015). Vide = nom d'hôte de RELAIS_PUBLIC_URL.
+      RELAIS_WEBAUTHN_RP_ID: ${RELAIS_WEBAUTHN_RP_ID:-}
       DATABASE_URL_FILE: /run/secrets/database_url
       RELAIS_MASTER_KEY_FILE: /run/secrets/master_key
       RELAIS_SETUP_TOKEN_FILE: /run/secrets/setup_token

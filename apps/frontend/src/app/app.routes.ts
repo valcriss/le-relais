@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { anonymousGuard, authGuard, homeGuard, logoutGuard, setupOpenGuard } from './core/guards';
 import { AppShellComponent, type NavItem } from './layouts/app-shell';
 
 const ADMIN_NAV: NavItem[] = [
@@ -12,6 +13,11 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Administration', link: '/prototype/administration', icon: 'settings' },
 ];
 
+const ADMIN_REAL_NAV: NavItem[] = [
+  { label: 'Sécurité', link: '/securite', icon: 'shield-check' },
+  { label: 'Déconnexion', link: '/deconnexion', icon: 'log-out' },
+];
+
 const REFERENT_NAV: NavItem[] = [
   { label: 'Accueil', link: '/referent/accueil', icon: 'house' },
   { label: 'Dossiers', link: '/prototype/dossiers', icon: 'folder' },
@@ -23,7 +29,34 @@ const REFERENT_NAV: NavItem[] = [
 ];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'prototype/tableau-de-bord' },
+  // Application réelle (lot 2) : le prototype fictif reste sous /prototype.
+  { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
+  {
+    path: 'installation',
+    title: 'Installation — Le Relais',
+    canActivate: [setupOpenGuard],
+    loadComponent: () => import('./features/auth/setup.page').then((m) => m.SetupPage),
+  },
+  {
+    path: 'connexion',
+    title: 'Connexion — Le Relais',
+    canActivate: [anonymousGuard],
+    loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
+  },
+  { path: 'deconnexion', canActivate: [logoutGuard], children: [] },
+  {
+    path: '',
+    component: AppShellComponent,
+    canActivate: [authGuard],
+    data: { items: ADMIN_REAL_NAV },
+    children: [
+      {
+        path: 'securite',
+        title: 'Centre de sécurité — Le Relais',
+        loadComponent: () => import('./features/auth/security.page').then((m) => m.SecurityPage),
+      },
+    ],
+  },
   {
     path: 'prototype/connexion',
     title: 'Connexion — Le Relais',

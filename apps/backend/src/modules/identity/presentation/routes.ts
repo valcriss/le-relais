@@ -38,6 +38,7 @@ export interface IdentityDeps extends GuardDeps {
   history: LoginHistoryService;
   lockdown: LockdownService;
   cookieSecure: boolean;
+  authRateLimit: number;
 }
 
 const ctx = (req: FastifyRequest): RequestContext => ({
@@ -46,10 +47,9 @@ const ctx = (req: FastifyRequest): RequestContext => ({
   ip: req.ip,
 });
 
-// Limites par route : le verrouillage de compte (base) complète ce limiteur par IP.
-const strict = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
-
 export function registerIdentityRoutes(app: FastifyInstance, d: IdentityDeps): void {
+  // Limites par route : le verrouillage de compte (base) complète ce limiteur par IP.
+  const strict = { config: { rateLimit: { max: d.authRateLimit, timeWindow: '1 minute' } } };
   const setCookie = (reply: FastifyReply, s: IssuedSession) =>
     reply.setCookie(d.cookieName, s.token, {
       httpOnly: true,

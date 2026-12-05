@@ -161,6 +161,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     lockdown,
     sessions,
     cookieSecure: config.cookieSecure,
+    authRateLimit: config.authRateLimit,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,
   });

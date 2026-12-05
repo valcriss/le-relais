@@ -2,7 +2,7 @@
 
 Préparer demain, protéger ses proches.
 
-Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications et le **squelette du lot 0** (monorepo, tests de base, Docker, CI). Aucune fonctionnalité métier n'est encore implémentée.
+Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications, le socle (lots 0 et 1) et la **sécurité d'accès du lot 2** (installation, MFA, Passkeys, sessions, centre de sécurité). Les fonctions métier (dossiers, continuité, agents…) ne sont pas encore implémentées.
 
 Commencer par [project.md](project.md), puis [AGENTS.md](AGENTS.md) et [la roadmap](docs/24-roadmap.md). Les documents numérotés constituent les spécifications de référence.
 
@@ -13,11 +13,23 @@ Prérequis : Node 22 (`.nvmrc`), pnpm 10, Go 1.24, Docker.
 make install   # dépendances verrouillées
 make check     # lint, types, tests unitaires + couverture, build
 make dev       # pile Compose de développement (Mailpit inclus)
-make test-e2e  # Playwright : 10 écrans du prototype, deux thèmes, mobile, accessibilité
+make test-integration  # API/DB (PostgreSQL de test, voir ci-dessous)
+make test-e2e  # Playwright : prototype (visuel, accessibilité) et parcours d'authentification réels
 pnpm --filter @relais/frontend storybook   # Storybook (http://localhost:6006)
 pnpm --filter @relais/frontend dev         # prototype : /prototype/tableau-de-bord, /referent/accueil
 ```
 
-`test-integration` et `test-restore` échouent volontairement tant que ces suites n'existent pas (lots 2 à 8). Les schémas OpenAPI et Prisma restent à produire.
+### Environnement de test local
+```
+docker compose -f compose.test.yml up -d     # PostgreSQL de test (55432) et Mailpit (SMTP 51025, API 58025), loopback uniquement
+export TEST_DATABASE_URL=postgresql://relais_test:test-uniquement@127.0.0.1:55432/relais_test   # le nom de la base doit contenir « test »
+pnpm exec playwright install chromium
+```
+Les tests d'intégration et E2E n'envoient jamais d'e-mail ailleurs que vers Mailpit. Les E2E d'authentification démarrent un backend de test dédié (`apps/backend/test/e2e-server.ts`) et la SPA via `ng serve` (proxy `/api`), puis pilotent Chromium avec un authentificateur WebAuthn virtuel. Les captures visuelles de référence du prototype sont Linux : sous un autre système, lancer `--grep-invert "stable visuellement"`.
+
+### Configuration d'identité
+`RELAIS_WEBAUTHN_RP_ID` (domaine des Passkeys — **à fixer avant la première installation réelle**, ADR 0015), `RELAIS_SMTP_URL` (transport explicite ; absent = aucun e-mail), `RELAIS_MAIL_FROM`. Voir [ADR 0014](docs/adr/0014-identite-et-sessions.md), [ADR 0015](docs/adr/0015-passkeys-notifications-e2e.md) et la [procédure de récupération proposée](docs/25-recovery-procedure.md).
+
+`test-restore` échoue volontairement tant que la sauvegarde/restauration (lot 8) n'existe pas. Les schémas OpenAPI restent à produire.
 
 Ne jamais intégrer de véritables coordonnées, identifiants, clés ou données clients au dépôt. Utiliser des exemples fictifs. L'exploitation réelle exige une qualification de sécurité, un test de restauration et une vérification des emails.

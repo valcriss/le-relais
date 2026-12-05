@@ -1,0 +1,88 @@
+/**
+ * Serveur backend RÉSERVÉ aux tests E2E (jamais embarqué : hors de src/, absent de l'image).
+ * Base de test, horloge pilotable, SMTP vers Mailpit uniquement. Les routes /__e2e/* n'existent que dans
+ * ce processus et ne sont pas atteignables depuis le navigateur (le proxy de la SPA ne relaie que /api).
+ */
+import { execSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { buildApp } from '../src/app.js';
+import type { Config } from '../src/config.js';
+import { createDb } from '../src/db.js';
+import { smtpMailer } from '../src/modules/identity/infrastructure/mailer.js';
+import type { Clock } from '../src/shared/clock.js';
+import { Keyring } from '../src/shared/keyring.js';
+
+const env = process.env;
+const dbUrl = env['TEST_DATABASE_URL'] ?? '';
+if (!new URL(dbUrl).pathname.slice(1).includes('test')) {
+  throw new Error('E2E : TEST_DATABASE_URL doit désigner une base dont le nom contient « test ».');
+}
+const smtp = env['MAILPIT_SMTP_URL'] ?? 'smtp://127.0.0.1:51025';
+if (!/^smtp:\/\/(127\.0\.0\.1|localhost)(:|$)/.test(smtp)) {
+  throw new Error('E2E : le transport SMTP doit viser Mailpit en boucle locale.');
+}
+const publicUrl = env['E2E_PUBLIC_URL'] ?? 'http://localhost:4300';
+const port = Number(env['E2E_BACKEND_PORT'] ?? '3100');
+export const E2E_SETUP_TOKEN = 'jeton-installation-e2e-synthetique';
+
+execSync('pnpm exec prisma migrate deploy', {
+  env: { ...env, DATABASE_URL: dbUrl },
+  stdio: 'pipe',
+});
+
+class OffsetClock implements Clock {
+  offsetMs = 0;
+  now(): Date {
+    return new Date(Date.now() + this.offsetMs);
+  }
+}
+
+const clock = new OffsetClock();
+const db = createDb(dbUrl);
+const config: Config = {
+  host: '127.0.0.1',
+  port,
+  logLevel: 'warn',
+  version: 'e2e',
+  databaseUrl: dbUrl,
+  publicUrl,
+  cookieSecure: false,
+  masterKeyFile: '',
+  setupTokenFile: '',
+  webauthnRpId: new URL(publicUrl).hostname,
+  webauthnRpName: 'Le Relais (E2E)',
+  smtpUrl: smtp,
+  mailFrom: 'Le Relais <e2e@relais.invalid>',
+  authRateLimit: 1000,
+};
+const app = await buildApp(config, {
+  db,
+  keyring: new Keyring(randomBytes(32)),
+  setupToken: E2E_SETUP_TOKEN,
+  clock,
+  mailer: smtpMailer(smtp, config.mailFrom),
+});
+
+app.post('/__e2e/reset', async () => {
+  await db.$executeRawUnsafe(
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent" CASCADE',
+  );
+  clock.offsetMs = 0;
+  return { ok: true };
+});
+app.post<{ Body: { ms: number } }>('/__e2e/advance', async (req) => {
+  clock.offsetMs += Number(req.body.ms);
+  return { now: clock.now().toISOString() };
+});
+app.get('/__e2e/time', async () => ({ now: clock.now().getTime() }));
+app.get('/__e2e/state', async () => ({
+  owners: await db.owner.count(),
+  completeOwners: await db.owner.count({ where: { setupComplete: true } }),
+  passkeys: await db.passkey.count(),
+  recoveryCodes: await db.recoveryCode.count({ where: { usedAt: null } }),
+  audit: (await db.auditEvent.findMany({ orderBy: { at: 'asc' } })).map(
+    (e) => `${e.type}:${e.result}`,
+  ),
+}));
+
+await app.listen({ host: '127.0.0.1', port });

@@ -32,6 +32,7 @@ export const config: Config = {
   webauthnRpName: 'Le Relais (test)',
   smtpUrl: undefined,
   mailFrom: 'Le Relais <test@relais.invalid>',
+  authRateLimit: 10,
 };
 
 export const keyring = new Keyring(Buffer.alloc(32, 7));

@@ -63,6 +63,14 @@ a {
   font-size: var(--rl-text-doc);
   max-width: 48rem;
 }
+.rl-error {
+  color: var(--rl-danger);
+  background: var(--rl-danger-subtle);
+  border-left: 4px solid var(--rl-danger);
+  border-radius: var(--rl-radius);
+  padding: var(--rl-space-2) var(--rl-space-3);
+  margin: var(--rl-space-2) 0;
+}
 .rl-muted {
   color: var(--rl-text-subtle);
   font-size: var(--rl-text-small);
