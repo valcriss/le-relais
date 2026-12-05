@@ -16,7 +16,10 @@ import { composeContinuity } from '../src/modules/continuity/compose.js';
 import { silentLogger } from '../src/modules/continuity/application/ports.js';
 import { AuditService } from '../src/modules/identity/application/audit.service.js';
 import type { Courier, Outgoing } from '../src/modules/continuity/infrastructure/courier.js';
-import type { ReferentDirectory } from '../src/modules/continuity/application/ports.js';
+import type {
+  ActivationHook,
+  ReferentDirectory,
+} from '../src/modules/continuity/application/ports.js';
 import type { TxtResolver } from '../src/modules/continuity/application/notification.service.js';
 
 export const TEST_URL =
@@ -45,6 +48,7 @@ export const config: Config = {
   schedulerIntervalSeconds: 300,
   storageDir: join(tmpdir(), 'relais-test-files'),
   maxUploadBytes: 1024 * 1024,
+  maxExportBytes: 64 * 1024 * 1024,
 };
 
 export const keyring = new Keyring(Buffer.alloc(32, 7));
@@ -101,6 +105,13 @@ export class RecordingCourier implements Courier {
 export class FakeReferents implements ReferentDirectory {
   people: { email: string; firstName: string }[] = [];
   revoked = 0;
+  tokens = new Map<string, string>();
+  async known() {
+    return this.people.map((p) => p.email);
+  }
+  async accessToken(email: string) {
+    return this.tokens.get(email) ?? null;
+  }
   async addresses() {
     return this.people;
   }
@@ -117,6 +128,7 @@ export function makeContinuity(
   courier: Courier,
   referents: ReferentDirectory = new FakeReferents(),
   resolver?: TxtResolver,
+  hook?: ActivationHook,
 ) {
   return composeContinuity({
     db,
@@ -130,6 +142,7 @@ export function makeContinuity(
     mailFrom: config.mailFrom,
     log: silentLogger,
     ...(resolver ? { resolver } : {}),
+    ...(hook ? { hook } : {}),
   });
 }
 
@@ -244,5 +257,34 @@ export async function loginFull(
   await c.call('POST', '/api/v1/auth/login', { email: EMAIL, password: PASSWORD });
   const res = await c.call('POST', '/api/v1/auth/totp', { code: totpNow(owner.totpSecret, clock) });
   if (res.statusCode !== 200) throw new Error(`login helper: ${res.statusCode} ${res.body}`);
+  return c;
+}
+
+/** Client d'une personne de confiance : cookie de session dédié et jeton CSRF, comme un navigateur. */
+export function referentClient(app: FastifyInstance): Client {
+  const c: Client = {
+    cookie: undefined,
+    csrf: undefined,
+    async call(method, url, body, headers = {}) {
+      const res = await app.inject({
+        method,
+        url,
+        payload: body as object | Buffer | undefined,
+        headers: {
+          origin: ORIGIN,
+          ...(c.cookie ? { cookie: c.cookie } : {}),
+          ...(c.csrf ? { 'x-csrf-token': c.csrf } : {}),
+          ...headers,
+        },
+      });
+      const set = res.cookies.find((k) => k.name.includes('relais_referent'));
+      if (set) c.cookie = set.value ? `${set.name}=${set.value}` : undefined;
+      const json = res.headers['content-type']?.toString().includes('json')
+        ? res.json()
+        : undefined;
+      if (json && typeof json === 'object' && 'csrfToken' in json) c.csrf = json.csrfToken;
+      return res;
+    },
+  };
   return c;
 }

@@ -40,6 +40,11 @@ export default defineConfig({
         'src/modules/continuity/application/continuity.service.ts': { lines: 100, branches: 100 },
         'src/modules/continuity/application/simulation.service.ts': { lines: 100, branches: 100 },
         'src/modules/continuity/application/delivery.service.ts': { lines: 100, branches: 100 },
+        // Liens, sessions, code à usage unique et droits des référents : modules critiques.
+        'src/modules/referents/application/access.service.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/application/trusted.service.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/application/directory.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/domain/tasks.ts': { lines: 100, branches: 100 },
       },
     },
   },

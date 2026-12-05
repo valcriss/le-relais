@@ -26,6 +26,7 @@ export interface Config {
   storageDir: string;
   /** Taille maximale d'un document déposé, en octets. */
   maxUploadBytes: number;
+  maxExportBytes: number;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -78,6 +79,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > 10_240) {
     throw new Error('RELAIS_MAX_UPLOAD_MB invalide');
   }
+  const maxExportMb = Number(env['RELAIS_MAX_EXPORT_MB'] ?? '256');
+  if (!Number.isInteger(maxExportMb) || maxExportMb < 1 || maxExportMb > 2048) {
+    throw new Error('RELAIS_MAX_EXPORT_MB invalide');
+  }
   const smtpUrl =
     env['RELAIS_SMTP_URL_FILE'] || env['RELAIS_SMTP_URL']
       ? fromEnvOrFile(env, 'RELAIS_SMTP_URL')
@@ -102,5 +107,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     schedulerIntervalSeconds,
     storageDir: env['RELAIS_STORAGE_DIR'] || '/var/lib/relais/files',
     maxUploadBytes: maxUploadMb * 1024 * 1024,
+    maxExportBytes: maxExportMb * 1024 * 1024,
   };
 }

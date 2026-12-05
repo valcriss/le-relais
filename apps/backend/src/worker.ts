@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { loadConfig } from './config.js';
 import { createDb } from './db.js';
 import { AuditService } from './modules/identity/application/audit.service.js';
-import { noReferents } from './modules/continuity/application/ports.js';
+import { composeDirectory } from './modules/referents/compose.js';
 import { composeContinuity } from './modules/continuity/compose.js';
 import { disabledCourier, smtpCourier } from './modules/continuity/infrastructure/courier.js';
 import { systemClock } from './shared/clock.js';
@@ -19,12 +19,15 @@ const log = {
     console.warn(JSON.stringify({ level: 'warn', msg, ...o })),
 };
 const audit = new AuditService(db, systemClock);
+const keyring = loadKeyring(config.masterKeyFile);
+const shared = composeDirectory({ db, clock: systemClock, keyring, audit });
 const { continuity, delivery } = composeContinuity({
   db,
   clock: systemClock,
-  keyring: loadKeyring(config.masterKeyFile),
+  keyring,
   courier: config.smtpUrl ? smtpCourier(config.smtpUrl, config.mailFrom) : disabledCourier,
-  referents: noReferents,
+  referents: shared.directory,
+  hook: shared.hook,
   audit,
   publicUrl: new URL(config.publicUrl).origin,
   smtpUrl: config.smtpUrl,

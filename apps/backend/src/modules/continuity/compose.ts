@@ -5,7 +5,12 @@ import type { AuditService } from '../identity/application/audit.service.js';
 import { ContinuityService } from './application/continuity.service.js';
 import { DeliveryService } from './application/delivery.service.js';
 import { NotificationService, type TxtResolver } from './application/notification.service.js';
-import { type Logger, RealRecipients, type ReferentDirectory } from './application/ports.js';
+import {
+  type ActivationHook,
+  type Logger,
+  RealRecipients,
+  type ReferentDirectory,
+} from './application/ports.js';
 import { SimulationService } from './application/simulation.service.js';
 import { TemplateService } from './application/templates.service.js';
 import type { Courier } from './infrastructure/courier.js';
@@ -22,6 +27,7 @@ export interface ContinuityWiring {
   mailFrom: string;
   log: Logger;
   resolver?: TxtResolver;
+  hook?: ActivationHook;
 }
 
 /** Assemblage commun au serveur HTTP et au worker : mêmes services, mêmes contrôles d'isolation. */
@@ -35,6 +41,7 @@ export function composeContinuity(w: ContinuityWiring) {
     w.courier,
     templates,
     recipients,
+    w.referents,
     w.audit,
     w.publicUrl,
     w.log,
@@ -47,6 +54,7 @@ export function composeContinuity(w: ContinuityWiring) {
     w.referents,
     w.audit,
     w.log,
+    w.hook,
   );
   const notifications = new NotificationService(
     w.db,

@@ -32,6 +32,7 @@ describe('loadConfig', () => {
       schedulerIntervalSeconds: 300,
       storageDir: '/var/lib/relais/files',
       maxUploadBytes: 100 * 1024 * 1024,
+      maxExportBytes: 256 * 1024 * 1024,
     });
   });
 
@@ -127,6 +128,13 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, RELAIS_MAX_UPLOAD_MB: v })).toThrow(
       'RELAIS_MAX_UPLOAD_MB invalide',
     );
+  });
+
+  it.each(['0', 'abc', '1.5', '5000'])('rejette une taille d’export invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_MAX_EXPORT_MB: v })).toThrow(
+      'RELAIS_MAX_EXPORT_MB invalide',
+    );
+    expect(loadConfig({ ...base, RELAIS_MAX_EXPORT_MB: '8' }).maxExportBytes).toBe(8 * 1024 * 1024);
   });
 
   it('configure le stockage des documents', () => {

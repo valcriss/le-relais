@@ -72,9 +72,9 @@ export const DEFAULT_TEMPLATES: Record<NotificationKey, TemplateDef> = {
   activation_notice: def(
     'activation_notice',
     'Activation du plan (personnes de confiance)',
-    REFERENT_VARS,
+    [...REFERENT_VARS, 'access.url'],
     'Le plan de continuité de {{owner.firstName}} est activé',
-    'Bonjour {{contact.firstName}},\n\n{{owner.firstName}} n’a pas confirmé sa situation depuis {{absence.days}} jours (dernière confirmation : {{lastConfirmation.date}}). Le plan de continuité est activé.\n\nPortail : {{portal.url}}',
+    'Bonjour {{contact.firstName}},\n\n{{owner.firstName}} n’a pas confirmé sa situation depuis {{absence.days}} jours (dernière confirmation : {{lastConfirmation.date}}). Le plan de continuité est activé.\n\nVotre lien d’accès personnel (ne le partagez pas) :\n{{access.url}}\n\nPortail : {{portal.url}}',
   ),
   takeover_notice: def(
     'takeover_notice',

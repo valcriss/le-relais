@@ -147,6 +147,11 @@ export const PRIORITY_LABELS: Record<FolderPriority, string> = {
 
       <rl-procedures-section [folderId]="f.id" />
       <rl-contacts-section [folderId]="f.id" />
+      <p>
+        <a mat-stroked-button [routerLink]="['/dossiers', f.id, 'demarches']"
+          >Démarches préparées</a
+        >
+      </p>
       <rl-documents-section [folderId]="f.id" />
       <rl-grants-section
         [folderId]="f.id"

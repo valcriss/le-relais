@@ -9,15 +9,29 @@ export type { Q };
  * adresse de personne de confiance, l'activation ne notifie personne et le signale dans l'historique.
  */
 export interface ReferentDirectory {
+  /** Adresses à notifier : vérifiées et dont le lien d'accès n'est pas révoqué. */
   addresses(): Promise<{ email: string; firstName: string }[]>;
+  /** TOUTES les adresses de personnes de confiance (vérifiées ou non) : jamais des adresses de test. */
+  known(): Promise<string[]>;
+  /** Jeton du lien d'accès d'une adresse (déchiffré pour l'envoi), null si absent ou révoqué. Jamais journalisé. */
+  accessToken(email: string): Promise<string | null>;
   /** Fermeture des accès référents (sessions, liens, téléchargements) à la reprise de contrôle. */
   revokeAll(): Promise<void>;
 }
 
 export const noReferents: ReferentDirectory = {
   addresses: () => Promise.resolve([]),
+  known: () => Promise.resolve([]),
+  accessToken: () => Promise.resolve(null),
   revokeAll: () => Promise.resolve(),
 };
+
+/** Appelé DANS la transaction d'activation : instancie les tâches de la nouvelle activation. */
+export interface ActivationHook {
+  onActivated(q: Q, activationId: string, activatedAt: Date): Promise<void>;
+}
+
+export const noActivationHook: ActivationHook = { onActivated: () => Promise.resolve() };
 
 export interface Logger {
   info(o: Record<string, unknown>, msg?: string): void;
@@ -37,12 +51,12 @@ export class RealRecipients {
     const [owners, contacts, referents] = await Promise.all([
       this.db.owner.findMany({ select: { email: true } }),
       this.db.contact.findMany({ select: { emails: true } }),
-      this.referents.addresses(),
+      this.referents.known(),
     ]);
     return new Set([
       ...owners.map((o) => normalizeEmail(o.email)),
       ...contacts.flatMap((c) => c.emails.map(normalizeEmail)),
-      ...referents.map((r) => normalizeEmail(r.email)),
+      ...referents.map(normalizeEmail),
     ]);
   }
 }

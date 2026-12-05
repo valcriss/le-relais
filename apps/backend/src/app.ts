@@ -40,13 +40,15 @@ import { ProcedureService } from './modules/folders/application/procedure.servic
 import { FileStore } from './modules/folders/infrastructure/file-store.js';
 import { registerFolderRoutes } from './modules/folders/presentation/routes.js';
 import { composeContinuity } from './modules/continuity/compose.js';
-import { noReferents, type ReferentDirectory } from './modules/continuity/application/ports.js';
+import { type ReferentDirectory } from './modules/continuity/application/ports.js';
 import type { TxtResolver } from './modules/continuity/application/notification.service.js';
 import {
   type Courier,
   disabledCourier,
   smtpCourier,
 } from './modules/continuity/infrastructure/courier.js';
+import { registerReferentRoutes } from './modules/referents/presentation/routes.js';
+import { composeDirectory, composeReferents } from './modules/referents/compose.js';
 import { registerContinuityRoutes } from './modules/continuity/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
 
@@ -190,12 +192,16 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
   });
   const files = new FileStore(config.storageDir, deps.keyring);
   const access = new AccessService(deps.db);
-  registerFolderRoutes(app, {
+  const folderServices = {
+    access,
     folders: new FolderService(deps.db, clock, access, audit, files),
-    grants: new GrantService(deps.db, access, audit),
-    contacts: new ContactService(deps.db, access, audit),
     procedures: new ProcedureService(deps.db, access, audit),
+    contacts: new ContactService(deps.db, access, audit),
     documents: new DocumentService(deps.db, access, audit, files, config.maxUploadBytes),
+  };
+  registerFolderRoutes(app, {
+    ...folderServices,
+    grants: new GrantService(deps.db, access, audit),
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,
@@ -203,12 +209,14 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
   const courier =
     deps.courier ??
     (config.smtpUrl ? smtpCourier(config.smtpUrl, config.mailFrom) : disabledCourier);
+  const shared = composeDirectory({ db: deps.db, clock, keyring: deps.keyring, audit });
   const continuity = composeContinuity({
     db: deps.db,
     clock,
     keyring: deps.keyring,
     courier,
-    referents: deps.referents ?? noReferents,
+    referents: deps.referents ?? shared.directory,
+    hook: shared.hook,
     audit,
     publicUrl: origin,
     smtpUrl: config.smtpUrl,
@@ -221,6 +229,27 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     notifications: continuity.notifications,
     templates: continuity.templates,
     simulations: continuity.simulations,
+    publicRateLimit: config.authRateLimit,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const referents = composeReferents(
+    {
+      db: deps.db,
+      clock,
+      keyring: deps.keyring,
+      courier,
+      audit,
+      lockedDown: () => lockdown.isActive(),
+      maxExportBytes: config.maxExportBytes,
+    },
+    folderServices,
+    shared,
+  );
+  registerReferentRoutes(app, {
+    ...referents,
+    cookieSecure: config.cookieSecure,
     publicRateLimit: config.authRateLimit,
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,

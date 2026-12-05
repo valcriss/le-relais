@@ -50,7 +50,12 @@ export function toProblem(e: unknown): ApiProblem {
 /** Ajoute le jeton CSRF aux mutations vers l'API. */
 export const csrfInterceptor: HttpInterceptorFn = (req, next) => {
   const csrf = inject(SessionStore).csrf();
-  if (csrf && req.url.startsWith(BASE) && req.method !== 'GET') {
+  if (
+    csrf &&
+    req.url.startsWith(BASE) &&
+    req.method !== 'GET' &&
+    !req.headers.has('X-CSRF-Token')
+  ) {
     return next(req.clone({ setHeaders: { 'X-CSRF-Token': csrf } }));
   }
   return next(req);

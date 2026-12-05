@@ -30,6 +30,9 @@ Les tests d'intégration et E2E n'envoient jamais d'e-mail ailleurs que vers Mai
 ### Configuration d'identité
 `RELAIS_WEBAUTHN_RP_ID` (domaine des Passkeys — **à fixer avant la première installation réelle**, ADR 0015), `RELAIS_SMTP_URL` (transport explicite ; absent = aucun e-mail), `RELAIS_MAIL_FROM`. Voir [ADR 0014](docs/adr/0014-identite-et-sessions.md), [ADR 0015](docs/adr/0015-passkeys-notifications-e2e.md) et la [procédure de récupération proposée](docs/25-recovery-procedure.md).
 
+### Personnes de confiance
+`RELAIS_MAX_EXPORT_MB` (256 par défaut, 1 à 2048) limite l'export documentaire. Les liens d'accès sont envoyés à l'activation du plan ; l'adresse d'une personne de confiance ne peut jamais servir d'adresse de test. Voir l'[ADR 0018](docs/adr/0018-referents-liens-taches-exports.md).
+
 ### Documents et dossiers
 `RELAIS_STORAGE_DIR` (documents chiffrés, volume `relais-files` : **à sauvegarder avec la base**), `RELAIS_MAX_UPLOAD_MB` (100 par défaut ; aligner `client_max_body_size` de nginx), `RELAIS_API_RATE_LIMIT` (300/min/IP). Voir l'[ADR 0016](docs/adr/0016-dossiers-acl-documents.md).
 

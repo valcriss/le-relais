@@ -196,3 +196,4 @@ export interface LockdownStatus {
 
 export * from './folders.js';
 export * from './continuity.js';
+export * from './referents.js';

@@ -13,3 +13,6 @@ Recalculer droits effectifs et afficher les gains/pertes avant validation. Dépl
 Tester accès direct ID, listes, recherche, compteurs, SSE, fichiers, miniatures, archives, exports, logs et tâches inter-dossiers ; aucun nom ou métadonnée interdite. Refus hors activation. Tester nouveau descendant et déplacement concurrent. Vérifier autorisation avant lancement et durant opérations longues, avec finalisation de sécurité indépendante.
 
 > Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.
+
+## Implémentation (lot 5)
+L'espace référent réutilise les services de dossiers avec un sujet `trusted` : mêmes filtres SQL par racine, 404 anti-divulgation, revérification à chaque requête, audit `trusted:<id>`. Test d'étanchéité : identifiant direct, listes, recherche, documents (Range), export, tâches et prérequis d'une autre racine.

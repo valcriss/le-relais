@@ -45,12 +45,12 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: /(auth|folders|continuity)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents)\..*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'mobile',
-      testIgnore: /(auth|folders|continuity)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents)\..*\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     // Parcours d'authentification réels : état partagé (base de test) → fichiers sérialisés.
@@ -71,6 +71,13 @@ export default defineConfig({
       name: 'continuity',
       testMatch: /continuity\..*\.spec\.ts/,
       dependencies: ['folders'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // Lot 5 : même base de test → exécuté après la continuité, jamais en parallèle.
+    {
+      name: 'referents',
+      testMatch: /referents\..*\.spec\.ts/,
+      dependencies: ['continuity'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],

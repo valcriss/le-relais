@@ -10,7 +10,11 @@ import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { createDb } from '../src/db.js';
+import { composeContinuity } from '../src/modules/continuity/compose.js';
+import { smtpCourier } from '../src/modules/continuity/infrastructure/courier.js';
+import { AuditService } from '../src/modules/identity/application/audit.service.js';
 import { smtpMailer } from '../src/modules/identity/infrastructure/mailer.js';
+import { composeDirectory } from '../src/modules/referents/compose.js';
 import type { Clock } from '../src/shared/clock.js';
 import { Keyring } from '../src/shared/keyring.js';
 
@@ -61,15 +65,38 @@ const config: Config = {
   schedulerIntervalSeconds: 300,
   storageDir: join(tmpdir(), 'relais-e2e-files'),
   maxUploadBytes: 5 * 1024 * 1024,
+  maxExportBytes: 20 * 1024 * 1024,
 };
+const keyring = new Keyring(randomBytes(32));
 const app = await buildApp(config, {
   db,
-  keyring: new Keyring(randomBytes(32)),
+  keyring,
   setupToken: E2E_SETUP_TOKEN,
   clock,
   mailer: smtpMailer(smtp, config.mailFrom),
 });
 
+// Un passage du worker (scheduler + remise des e-mails) à la demande, sur l'horloge pilotable : mêmes services que la production.
+const audit = new AuditService(db, clock);
+const shared = composeDirectory({ db, clock, keyring, audit });
+const worker = composeContinuity({
+  db,
+  clock,
+  keyring,
+  courier: smtpCourier(smtp, config.mailFrom),
+  referents: shared.directory,
+  hook: shared.hook,
+  audit,
+  publicUrl: new URL(publicUrl).origin,
+  smtpUrl: smtp,
+  mailFrom: config.mailFrom,
+  log: { info: () => undefined, warn: () => undefined },
+});
+app.post('/__e2e/tick', async () => {
+  const tick = await worker.continuity.tick();
+  const report = await worker.delivery.deliverDue();
+  return { action: tick.action, ...report };
+});
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
     'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation" CASCADE',

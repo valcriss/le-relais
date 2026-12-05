@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,6 +22,7 @@ import { CalloutComponent } from '../../design-system';
     MatFormFieldModule,
     MatInputModule,
     CalloutComponent,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './folders.scss',
@@ -91,8 +93,8 @@ import { CalloutComponent } from '../../design-system';
         </div>
       </form>
       <p class="rl-muted">
-        Les adresses, liens d’accès et codes à usage unique des personnes de confiance arrivent avec
-        les référents.
+        Les adresses, liens d’accès et sessions des personnes de confiance se gèrent dans
+        <a routerLink="/personnes">Personnes de confiance</a>.
       </p>
     }
   `,

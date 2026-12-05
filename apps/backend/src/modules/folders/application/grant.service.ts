@@ -27,7 +27,12 @@ export class GrantService {
 
   async createTrusted(input: TrustedUserCreateRequest, a: Actor): Promise<TrustedUserSummary> {
     const row = await this.db.trustedUser.create({
-      data: { displayName: input.displayName.trim(), label: input.label?.trim() || null },
+      data: {
+        displayName: input.displayName.trim(),
+        // Prénom par défaut (utilisé dans les messages) : premier mot du nom, modifiable ensuite.
+        firstName: input.displayName.trim().split(/\s+/, 1).join(''),
+        label: input.label?.trim() || null,
+      },
     });
     await this.audit.record({
       actor: a.ownerId,

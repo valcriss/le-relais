@@ -77,3 +77,19 @@ Préfixe /api/v1, session administrateur complète requise (401 sinon), sauf les
 | POST /notifications/tests ; GET /notifications/deliveries?scope=real\|test ; POST …/{id}/result, /{id}/retry | tests de délivrabilité, historique, constat manuel, nouvelle tentative |
 | GET /notifications/diagnostics | SMTP, SPF, DMARC (DKIM non vérifiable par DNS) |
 | GET/POST /simulations ; GET /simulations/{id} ; POST …/{id}/advance, /confirm, /cancel | simulations isolées (409 `no_test_address`, `allowlist_overlaps_real`, `too_many_simulations`) |
+
+## Routes implémentées (lot 5)
+Préfixe /api/v1. « admin » : session administrateur complète (401 sinon) ; « référent » : cookie `relais_referent` d'une session liée à l'activation en cours (401 sinon). Les deux cookies sont indépendants.
+
+| Route | Rôle |
+|---|---|
+| GET/PATCH /trusted-users/{id} | admin : profil (prénom, libellé, téléphone, message d'accueil, partage des coordonnées), adresses et état des liens (jamais le lien) |
+| POST /trusted-users/{id}/emails ; POST …/{emailId}/resend, /verify ; DELETE …/{emailId} | admin : adresses (5 au plus), code de vérification à 6 chiffres ; retrait (réauth) |
+| POST /trusted-users/{id}/emails/{emailId}/link/regenerate, /link/revoke ; POST /trusted-users/{id}/revoke-sessions | admin (réauth) : régénération, révocation, coupure des sessions |
+| GET/POST /folders/{id}/tasks ; PATCH/DELETE /task-definitions/{id} ; GET /activations/latest/tasks | admin : démarches préparées (409 `task_cycle`), instances de la dernière activation |
+| POST /referent/exchange | public, débit limité : jeton du lien → session (cookie, CSRF) ; 403 hors plan actif, 401 lien invalide |
+| GET /referent/session ; POST /referent/logout | référent : profil de session (adresse masquée) ; déconnexion |
+| GET /referent/dashboard ; GET /referent/folders[/{id}[/procedures\|contacts\|documents]] ; GET /referent/documents/{id}/content ; GET /referent/search?q= ; GET /referent/directory | référent : lecture filtrée par les droits de racine (404 anti-divulgation, notes de contacts masquées, Range) |
+| GET /referent/tasks[/{id}] ; PATCH /referent/tasks/{id}/status ; POST /referent/tasks/{id}/comments ; POST /referent/folders/{id}/tasks | référent : démarches, états (409 `blocked_by_dependency`), commentaires, tâches complémentaires (409 `too_many_tasks`) |
+| POST /referent/otp/request, /otp/verify | référent : code à usage unique (429 en deçà de 30 s, 422 code invalide, 409 `code_expired` expiré ou trop d'essais) |
+| POST /referent/exports | référent : archive ZIP des dossiers autorisés ; 403 `otp_required` sans autorisation, 413 `export_too_large` |

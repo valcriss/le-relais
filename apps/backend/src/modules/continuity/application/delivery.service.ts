@@ -19,6 +19,7 @@ import {
   type Logger,
   type Q,
   type RealRecipients,
+  type ReferentDirectory,
   SIMULATION_LOCK,
 } from './ports.js';
 import type { TemplateService } from './templates.service.js';
@@ -85,6 +86,7 @@ export class DeliveryService {
     private readonly courier: Courier,
     private readonly templates: TemplateService,
     private readonly recipients: RealRecipients,
+    private readonly referents: ReferentDirectory,
     private readonly audit: AuditService,
     private readonly publicUrl: string,
     private readonly log: Logger,
@@ -185,7 +187,18 @@ export class DeliveryService {
         tokenId = created.id;
         confirmationUrl = `${base}/confirmation#t=${token}`;
       }
+      // Lien d'accès personnel : uniquement sur la route RÉELLE ; une simulation n'en reçoit jamais de vrai.
+      const accessToken =
+        route === 'real' && row.templateKey === 'activation_notice'
+          ? await this.referents.accessToken(row.recipient)
+          : null;
+      const accessUrl = simulation
+        ? `${base}/acces#exemple-fictif`
+        : accessToken
+          ? `${base}/acces#t=${accessToken}`
+          : '';
       const values: Record<string, string> = {
+        'access.url': accessUrl,
         'owner.firstName': owner.firstName,
         'contact.firstName': row.contactFirstName ?? '',
         'portal.url': base,

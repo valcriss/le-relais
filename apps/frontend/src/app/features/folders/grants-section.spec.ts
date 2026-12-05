@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Dialogs } from '../../core/dialogs';
 import { FoldersApi } from '../../core/folders-api';
 import { flush, type } from '../auth/dom.testing';
@@ -13,6 +14,7 @@ function setup(
   const api = foldersApi(over);
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       { provide: FoldersApi, useValue: api },
       { provide: Dialogs, useValue: dialogs },
     ],

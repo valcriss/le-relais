@@ -17,7 +17,14 @@ import {
 } from '../domain/cycle.js';
 import type { ContinuityState } from '../domain/cycle.js';
 import { type NewOutbox, enqueue } from './delivery.service.js';
-import { CONTINUITY_LOCK, type Logger, type Q, type ReferentDirectory } from './ports.js';
+import {
+  type ActivationHook,
+  CONTINUITY_LOCK,
+  type Logger,
+  type Q,
+  type ReferentDirectory,
+  noActivationHook,
+} from './ports.js';
 import type { Courier } from '../infrastructure/courier.js';
 
 const DAY = 86_400_000;
@@ -86,6 +93,7 @@ export class ContinuityService {
     private readonly referents: ReferentDirectory,
     private readonly audit: AuditService,
     private readonly log: Logger,
+    private readonly hook: ActivationHook = noActivationHook,
   ) {}
 
   private async locked<T>(fn: (q: Q) => Promise<T>): Promise<T> {
@@ -360,7 +368,10 @@ export class ContinuityService {
       }
       // Activation et ouverture des droits : atomiques (une seule transaction).
       const people = await this.referents.addresses();
-      await q.activation.create({ data: { cycleId: s.cycleId, activatedAt: now } });
+      const activation = await q.activation.create({
+        data: { cycleId: s.cycleId, activatedAt: now },
+      });
+      await this.hook.onActivated(q, activation.id, now);
       await q.confirmationToken.updateMany({
         where: { cycleId: s.cycleId, usedAt: null, revokedAt: null },
         data: { revokedAt: now },
