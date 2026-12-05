@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FakeClock,
+  RecordingMailer,
   SETUP_TOKEN,
   db,
   fastHasher,
@@ -9,6 +10,10 @@ import {
   seedOwner,
 } from '../../../test/helpers.js';
 import { AuditService } from './application/audit.service.js';
+import { LoginHistoryService } from './application/login-history.service.js';
+import { PasskeyService } from './application/passkey.service.js';
+import { RecoveryCodeService } from './application/recovery-code.service.js';
+import { WebAuthn } from './infrastructure/webauthn.js';
 import { AuthService } from './application/auth.service.js';
 import { SessionService } from './application/session.service.js';
 import { SetupService } from './application/setup.service.js';
@@ -16,8 +21,28 @@ import { SetupService } from './application/setup.service.js';
 const clock = new FakeClock();
 const sessions = new SessionService(db, keyring, clock);
 const audit = new AuditService(db, clock);
-const auth = new AuthService(db, keyring, clock, fastHasher, sessions, audit);
-const setup = new SetupService(db, keyring, clock, fastHasher, sessions, audit, SETUP_TOKEN, auth);
+const webauthn = new WebAuthn({
+  rpId: 'localhost',
+  rpName: 'test',
+  origin: 'http://localhost:4200',
+});
+const passkeys = new PasskeyService(db, webauthn, sessions, audit, clock);
+const recoveryCodes = new RecoveryCodeService(db, keyring, audit);
+const history = new LoginHistoryService(db, clock, new RecordingMailer(), audit);
+const auth = new AuthService(db, keyring, clock, fastHasher, sessions, audit, passkeys, history);
+const setup = new SetupService(
+  db,
+  keyring,
+  clock,
+  fastHasher,
+  sessions,
+  audit,
+  SETUP_TOKEN,
+  passkeys,
+  recoveryCodes,
+  history,
+  auth,
+);
 
 beforeEach(resetDb);
 afterAll(() => db.$disconnect());

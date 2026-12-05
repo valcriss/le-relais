@@ -2,7 +2,10 @@
 services:
   relais-backend:
     ports: ['127.0.0.1:3000:3000']
-    environment: { RELAIS_LOG_LEVEL: debug }
+    environment:
+      RELAIS_LOG_LEVEL: debug
+      # Notifications de connexion : Mailpit uniquement (jamais de serveur SMTP réel en développement).
+      RELAIS_SMTP_URL: smtp://mailpit:1025
   relais-frontend:
     ports: ['127.0.0.1:4200:8080']
   mailpit:

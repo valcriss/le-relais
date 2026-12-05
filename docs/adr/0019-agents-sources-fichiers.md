@@ -1,0 +1,41 @@
+# ADR 0019 — Agents, enrôlement mTLS et sources de fichiers (lot 6)
+
+Statut : **proposé** — les règles marquées « à valider » attendent la décision du propriétaire. Complète l'[ADR 0008](0008-agent.md).
+
+## Périmètre du lot
+Agent Go (binaire autonome et image Docker), enrôlement, mTLS, santé, **sources de fichiers en lecture seule** (parcours, galerie, miniatures, téléchargement) pour l'administrateur et les personnes de confiance. L'inventaire Docker, les opérations (démarrer/arrêter), les exports de bases, les scripts et les recettes arrivent avec le lot 7 : **aucune capacité d'exécution n'existe dans l'agent** (ni commande, ni SSH, ni terminal, ni découverte automatique, ni socket Docker).
+
+## Décisions techniques
+- **Connexion sortante uniquement.** L'agent appelle la console en HTTPS (TLS 1.3 minimum) sur une **écoute dédiée** (`RELAIS_AGENT_PORT`, 8443 par défaut, 0 = désactivée), distincte de l'API de l'interface. Aucun port entrant côté agent. L'écoute exige un certificat client (`requestCert`, `rejectUnauthorized`) pour tout sauf l'enrôlement ; l'empreinte du certificat présenté sur **la connexion TLS** désigne l'agent (jamais un en-tête).
+- **Autorité interne.** ECDSA P-256 créée au premier besoin, clé privée **scellée par le trousseau** (comme les autres secrets). Elle signe le certificat du serveur (noms : `RELAIS_AGENT_URL`, `RELAIS_AGENT_HOSTS`) et ceux des agents (90 jours). L'agent **épingle l'empreinte SHA-256 de l'autorité** affichée par la console à l'enrôlement : aucune confiance au premier contact. Le certificat serveur est envoyé avec la chaîne (feuille + autorité).
+- **Enrôlement.** Jeton 256 bits, **usage unique**, 24 h, stocké sous forme de **hash HMAC**, réclamé atomiquement ; réponse **401 uniforme** (inconnu, expiré, déjà utilisé). Une demande de certificat (CSR) invalide ne consomme pas le jeton. Le jeton se transmet par **fichier** (`--token-file`) ou variable, jamais en argument. Création, révocation et suppression exigent la réauthentification (step-up) et sont auditées.
+- **Renouvellement.** La console demande le renouvellement (réponse au battement) quand il reste moins de 30 jours ; le certificat est alors remplacé par un nouveau, sur une nouvelle clé ; l'ancienne empreinte devient invalide immédiatement et le client Go abandonne ses connexions persistantes (l'identité est vérifiée par connexion TLS). **Révocation** : effective à la prochaine requête (et coupe les travaux en attente).
+- **Protocole.** Longue attente (`GET /agent/v1/poll?wait=N`, 30 s au plus) : la console remet des travaux `fs.list`, `fs.read` (plage optionnelle) et `fs.thumb` ; l'agent répond par `POST /agent/v1/jobs/{id}/result` (corps en flux, métadonnées en-têtes base64 ≤ 8 Ko). Un travail porte **un identifiant de ressource, un chemin relatif, une expiration** — jamais un chemin absolu ni une commande. Battement de cœur toutes les 30 s (version, protocole, santé, ressources déclarées, espace libre). Version de protocole différente = agent marqué incompatible, aucun travail remis (pas de mise à jour distante).
+- **Courtier en mémoire.** Les travaux vivent dans le processus backend (file par agent, 16 en attente, 4 par interrogation, délais 20–30 s) ; ils ne sont pas persistés. Conséquence assumée : **un seul backend** et perte des travaux à un redémarrage (les lectures sont idempotentes, l'utilisateur relance). À reconsidérer au lot 7 avec les opérations (file PostgreSQL).
+- **Politique locale immuable.** Fichier JSON strict (`policy.json`, lecture seule, hors de portée de la console) : ressources `{id, kind: files, label, root absolue}`. La console ne peut ni ajouter, ni modifier une ressource. Un chemin demandé est validé (`guard.RelPath` : relatif, sans `..`, sans NUL ni antislash, longueur bornée) puis ouvert **confiné sous la racine** par `os.OpenRoot` ; les liens symboliques et fichiers non réguliers ne sont ni listés ni servis (ouverture non bloquante). Plages (`bytes=a-b`) validées, rejeu de travaux refusé (`guard.Replay`), expiration vérifiée côté agent, concurrence bornée (8).
+- **Droits côté console.** Chaque lecture revérifie l'accès au dossier (`AccessService.assertRead`) : propriétaire ou personne de confiance de la racine ; refus par défaut, 404 anti-divulgation. Les référents obtiennent le contenu en pièce jointe et les miniatures en ligne seulement ; un fichier n'est affiché en ligne que si son type est sûr **et** si la signature du contenu correspond (CSP stricte, `nosniff`, `sandbox`). Agent hors ligne → 503 `agent_unavailable` avec l'heure de dernière activité. Audit : `agent.*`, `source.created/updated/deleted/browsed/download` (acteur référent `trusted:<id>`).
+- **Miniatures** : images JPEG/PNG/GIF décodées par l'agent (≤ 24 Mpx, ≤ 25 Mo), JPEG 320 px produit par la bibliothèque standard ; la console n'a aucun décodeur d'image. Pas de miniatures vidéo (ni ffmpeg embarqué).
+- **Image Docker.** Distroless non-root ; `HEALTHCHECK` lit un témoin écrit à chaque battement accepté (pas de réseau, pas de shell).
+
+## Dépendances ajoutées (justification)
+- `@peculiar/x509` (3.1.0) : génération/émission X.509 (autorité, certificats serveur/clients, lecture des CSR) ; Node n'offre pas d'API d'émission. Dépendance pure JavaScript, sans module natif ni binaire.
+- `reflect-metadata` (0.2.2) : prérequis de `tsyringe`, utilisé par `@peculiar/x509` (importé une seule fois, en tête du service d'autorité).
+- Agent Go : **aucune** dépendance hors bibliothèque standard.
+
+## Règles à valider par le propriétaire
+1. **Clé de l'autorité scellée par la clé principale** (comme les secrets des lots précédents) : compromission de la clé principale + de la base = possibilité d'émettre des identités d'agent. Alternative : autorité hors ligne, signature manuelle des agents.
+2. **Écoute dédiée exposée** (TLS de bout en bout, sans terminaison par le proxy) : exposer le port aux seuls réseaux des serveurs gérés (pare-feu / VPN) plutôt qu'à Internet. L'URL `RELAIS_AGENT_URL` et les noms du certificat sont à fixer avant l'enrôlement (changer de nom impose de ré-émettre le certificat serveur, donc de ré-épingler si l'autorité change).
+3. **Durée des certificats clients : 90 jours** (renouvellement automatique) ; jeton d'enrôlement 24 h ; battement 30 s ; hors ligne après 90 s sans battement.
+4. **Courtier non persisté** (voir ci-dessus).
+5. **Confiance au type de fichier** : type déduit de l'extension, aperçu en ligne seulement si la signature du contenu correspond ; téléchargement forcé sinon.
+6. **Vidéo/audio** servis en ligne en lecture seule avec plage ; pas de transcodage ni de miniature vidéo.
+7. Les ressources `files` sont **toutes lisibles** par quiconque a le droit de lire le dossier source ; aucune ACL fine par sous-dossier (les sous-dossiers héritent de la source déclarée).
+
+## Migration
+`20261209090000_agents_sources` : **sauvegarde préalable obligatoire** ; tables nouvelles et autonomes (`AgentAuthority`, `Agent`, `AgentEnrollment`, `AgentResource`, `FileSource`) ; retour arrière = restauration de la sauvegarde.
+
+## Tests
+- Go : paquets `guard`, `policy` (100 %), `safefs`, `console`, `runner`, `identity`, `sysinfo`, `cmd/agent` ; seuils **par paquet** (`apps/agent/scripts/coverage-gate.sh`), `go test -race`, `go vet` Linux/Windows/macOS. Test de liens symboliques exécuté sous Linux (CI).
+- Backend : intégration sur PostgreSQL de test avec un **faux agent mTLS** (enrôlement, renouvellement, révocation, rejeu, empreinte étrangère, limites, refus anonymes et par racine) et avec le **binaire Go réel** (politique locale contre des travaux hostiles : traversée, liens, NUL, plages, fichiers volumineux) ; couverture **100 %** lignes et branches de `authority.service`, `agent.service`, `broker`, `source.service`, `domain/paths`, `agent-server`, `compose`.
+- Angular : API, page Agents, section Sources, navigateur/galerie, visionneuse.
+- E2E Playwright `tests/e2e/agents.journey.spec.ts` : agent Go réel compilé sur place, boucle locale, fichiers synthétiques ; enrôlement, jeton non rejouable, parcours, galerie avec miniatures réelles, visionneuse au clavier, chemins hostiles refusés, refus anonymes, révocation. Jamais d'agent ni de destinataire de production.

@@ -1,0 +1,166 @@
+<rl-page-header
+  title="Centre de sécurité"
+  subtitle="Sessions, Passkeys, codes de secours et historique des connexions"
+/>
+
+<div aria-live="polite">
+  @if (message()) {
+    <rl-callout kind="success" title="Fait">{{ message() }}</rl-callout>
+  }
+</div>
+@if (error()) {
+  <p class="rl-error" role="alert">{{ error() }}</p>
+}
+
+<h2>Verrouillage d’urgence</h2>
+@if (lockdown().active) {
+  <rl-callout kind="danger" title="Verrouillage actif">
+    Depuis le {{ date(lockdown().since) }}. Les sessions et accès des référents sont bloqués.
+  </rl-callout>
+  <button mat-flat-button type="button" (click)="liftLockdown()">Lever le verrouillage</button>
+} @else {
+  <p>
+    Bloque toutes les autres sessions et les accès des référents. L’état du plan reste inchangé et
+    votre session est conservée.
+  </p>
+  <button mat-stroked-button type="button" (click)="activateLockdown()">
+    <rl-icon name="power" /> Verrouiller en urgence
+  </button>
+}
+
+<h2>Passkeys</h2>
+<table class="rl-table">
+  <caption class="sr-only">
+    Passkeys enregistrées
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Nom</th>
+      <th scope="col">Type</th>
+      <th scope="col">Dernière utilisation</th>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (p of passkeys(); track p.id) {
+      <tr>
+        <td><rl-icon name="key-round" /> {{ p.name }}</td>
+        <td>{{ p.backedUp ? 'Synchronisée' : 'Liée à l’appareil' }}</td>
+        <td>{{ date(p.lastUsedAt) }}</td>
+        <td>
+          <button
+            mat-button
+            type="button"
+            (click)="removePasskey(p)"
+            [disabled]="passkeys().length < 2"
+          >
+            Supprimer<span class="sr-only"> la Passkey {{ p.name }}</span>
+          </button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+<p class="rl-muted">La dernière Passkey ne peut pas être supprimée.</p>
+<div class="row">
+  <mat-form-field appearance="outline">
+    <mat-label>Nom de la nouvelle Passkey (facultatif)</mat-label>
+    <input matInput [formControl]="passkeyName" maxlength="60" />
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="addPasskey()">Ajouter une Passkey</button>
+</div>
+
+<h2>Codes de secours</h2>
+@if (recovery(); as r) {
+  <p>
+    <rl-status-badge [kind]="r.remaining > 3 ? 'success' : 'warning'">
+      {{ r.remaining }} sur {{ r.total }} restants
+    </rl-status-badge>
+  </p>
+}
+@if (newCodes().length) {
+  <rl-callout kind="warning" title="À conserver maintenant">
+    Ces codes ne seront plus jamais affichés. Conservez-les hors ligne.
+  </rl-callout>
+  <ol class="codes" aria-label="Nouveaux codes de secours">
+    @for (c of newCodes(); track c) {
+      <li>
+        <code>{{ c }}</code>
+      </li>
+    }
+  </ol>
+  <button mat-stroked-button type="button" (click)="copyCodes()">Copier les codes</button>
+  <button mat-button type="button" (click)="hideCodes()">Masquer les codes</button>
+} @else {
+  <button mat-stroked-button type="button" (click)="regenerate()">Régénérer les codes</button>
+}
+
+<h2>Sessions</h2>
+<table class="rl-table">
+  <caption class="sr-only">
+    Sessions administrateur ouvertes
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Ouverte le</th>
+      <th scope="col">Dernière activité</th>
+      <th scope="col">Navigateur</th>
+      <th scope="col">Adresse IP</th>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (s of sessions(); track s.id) {
+      <tr>
+        <td>{{ date(s.createdAt) }}</td>
+        <td>{{ date(s.lastSeenAt) }}</td>
+        <td class="ua">{{ s.userAgent ?? 'Inconnu' }}</td>
+        <td>{{ s.ip ?? 'Inconnue' }}</td>
+        <td>
+          @if (s.current) {
+            <rl-status-badge kind="info">Session actuelle</rl-status-badge>
+          } @else {
+            <button mat-button type="button" (click)="revokeSession(s)">Révoquer</button>
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
+<button
+  mat-stroked-button
+  type="button"
+  (click)="revokeOthers()"
+  [disabled]="sessions().length < 2"
+>
+  Révoquer toutes les autres sessions
+</button>
+
+<h2>Historique des connexions</h2>
+<table class="rl-table">
+  <caption class="sr-only">
+    Dernières tentatives de connexion
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Date</th>
+      <th scope="col">Résultat</th>
+      <th scope="col">Méthode</th>
+      <th scope="col">Adresse IP</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (e of history(); track e.id) {
+      <tr>
+        <td>{{ date(e.at) }}</td>
+        <td>
+          <rl-status-badge [kind]="e.result === 'success' ? 'success' : 'danger'">
+            {{ e.result === 'success' ? 'Réussie' : 'Échec' }}
+          </rl-status-badge>
+        </td>
+        <td>{{ method(e.method) }}</td>
+        <td>{{ e.ip ?? 'Inconnue' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>

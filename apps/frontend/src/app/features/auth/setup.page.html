@@ -1,0 +1,177 @@
+<main>
+  <div class="theme"><rl-theme-toggle /></div>
+  <section aria-labelledby="titre">
+    <rl-logo [size]="36" />
+    <p class="rl-muted" aria-live="polite">
+      Installation — étape {{ step() }} sur 4 : {{ steps[step() - 1] }}
+    </p>
+    <ol class="progress" aria-label="Étapes de l’installation">
+      @for (s of steps; track s; let i = $index) {
+        <li [attr.aria-current]="step() === i + 1 ? 'step' : null" [class.done]="step() > i + 1">
+          {{ s }}
+        </li>
+      }
+    </ol>
+
+    @switch (step()) {
+      @case (1) {
+        <h1 id="titre" #title tabindex="-1">Créer le propriétaire</h1>
+        <p class="rl-muted">
+          Le jeton d’installation est fourni par secret de déploiement. Aucun compte n’existe par
+          défaut.
+        </p>
+        <form [formGroup]="account" (submit)="submitAccount($event)" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Jeton d’installation</mat-label>
+            <input matInput type="password" formControlName="setupToken" autocomplete="off" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Prénom</mat-label>
+            <input matInput formControlName="firstName" autocomplete="given-name" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Nom</mat-label>
+            <input matInput formControlName="lastName" autocomplete="family-name" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Adresse e-mail</mat-label>
+            <input matInput type="email" formControlName="email" autocomplete="username" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Mot de passe</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="new-password"
+            />
+            <mat-hint>{{ passwordMin }} caractères au minimum.</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Confirmation du mot de passe</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="passwordConfirmation"
+              autocomplete="new-password"
+            />
+          </mat-form-field>
+          @if (error()) {
+            <p class="rl-error" role="alert">{{ error() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">Continuer</button>
+        </form>
+      }
+      @case (2) {
+        <h1 id="titre" #title tabindex="-1">Application d’authentification</h1>
+        <p>
+          Scannez ce code avec votre application TOTP, ou saisissez la clé manuellement, puis entrez
+          le code à 6 chiffres affiché.
+        </p>
+        @if (qrUrl()) {
+          <div class="qr">
+            <img [src]="qrUrl()" alt="Code QR d’enrôlement TOTP" width="200" height="200" />
+          </div>
+        }
+        <p>
+          Clé de saisie manuelle : <code data-testid="totp-secret">{{ manualKey() }}</code>
+        </p>
+        <form (submit)="submitTotp($event)" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Code TOTP à 6 chiffres</mat-label>
+            <input
+              matInput
+              [formControl]="totp"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+            />
+          </mat-form-field>
+          @if (error()) {
+            <p class="rl-error" role="alert">{{ error() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">Valider le code</button>
+        </form>
+      }
+      @case (3) {
+        <h1 id="titre" #title tabindex="-1">Enregistrer une Passkey</h1>
+        <p>
+          Une Passkey avec vérification utilisateur (empreinte, code PIN ou biométrie) est
+          obligatoire. Vous pourrez en ajouter d’autres ensuite dans le centre de sécurité.
+        </p>
+        <mat-form-field appearance="outline">
+          <mat-label>Nom de la Passkey (facultatif)</mat-label>
+          <input matInput [formControl]="passkeyName" maxlength="60" />
+        </mat-form-field>
+        @if (passkeys().length) {
+          <ul aria-label="Passkeys enregistrées">
+            @for (p of passkeys(); track $index) {
+              <li>{{ p }} — enregistrée</li>
+            }
+          </ul>
+        }
+        @if (error()) {
+          <p class="rl-error" role="alert">{{ error() }}</p>
+        }
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="addPasskey()" [disabled]="busy()">
+            Enregistrer une Passkey
+          </button>
+          <button
+            mat-flat-button
+            type="button"
+            (click)="toCodes()"
+            [disabled]="passkeys().length === 0 || busy()"
+          >
+            Continuer
+          </button>
+        </div>
+      }
+      @case (4) {
+        <h1 id="titre" #title tabindex="-1">Codes de récupération</h1>
+        <p>
+          Dix codes à usage unique permettent de vous connecter si vous perdez votre application
+          TOTP.
+          <strong>Ils ne seront affichés qu’une seule fois.</strong> Conservez-les hors ligne,
+          séparés du serveur.
+        </p>
+        @if (codes().length === 0) {
+          <button mat-stroked-button type="button" (click)="generateCodes()" [disabled]="busy()">
+            Générer les codes
+          </button>
+        } @else {
+          <ol class="codes" aria-label="Codes de récupération">
+            @for (c of codes(); track c) {
+              <li>
+                <code>{{ c }}</code>
+              </li>
+            }
+          </ol>
+          <div class="actions">
+            <button mat-stroked-button type="button" (click)="copyCodes()">
+              {{ copied() ? 'Codes copiés' : 'Copier les codes' }}
+            </button>
+            <button mat-stroked-button type="button" (click)="generateCodes()" [disabled]="busy()">
+              Régénérer (remplace les précédents)
+            </button>
+          </div>
+          <label class="check">
+            <input type="checkbox" [formControl]="saved" />
+            J’ai conservé ces codes en lieu sûr.
+          </label>
+        }
+        @if (error()) {
+          <p class="rl-error" role="alert">{{ error() }}</p>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          (click)="finish()"
+          [disabled]="busy() || codes().length === 0 || !saved.value"
+        >
+          Terminer l’installation
+        </button>
+      }
+    }
+  </section>
+</main>

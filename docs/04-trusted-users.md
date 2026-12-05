@@ -10,3 +10,6 @@ Un lien distinct par adresse, token aléatoire 256 bits minimum, hash côté bas
 
 ## Acceptation
 Lien permanent valide après plusieurs années si actif/non révoqué, refus avant activation, révocation d'une adresse sans affecter les autres, refus de session après désactivation, OTP invalide/rejoué, emails multiples, scanner de liens sans effet, aucun vrai lien en simulation.
+
+## Implémentation (lot 5, ADR 0018 proposé)
+Les modalités de réexpédition du lien sont résolues par une copie du jeton **scellée** par le trousseau (hash HMAC pour la recherche) : le même lien est renvoyé à chaque activation, jamais affiché ni journalisé. OTP : 6 chiffres, 10 min, 5 essais, 30 s entre envois, lié à la session et à l'action ; seule action câblée : l'export documentaire. Voir [ADR 0018](adr/0018-referents-liens-taches-exports.md) pour les règles à valider.

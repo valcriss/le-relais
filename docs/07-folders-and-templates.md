@@ -21,3 +21,5 @@ Annuaire global admin : nom, entreprise, rôle, emails, téléphone, adresse fac
 
 ## Acceptation
 CRUD admin, ordre et déplacement sans cycle, template non modifiable, champs validés par type, recherche ACL, contacts partagés sans fuite, prévisualisation Markdown sûre, aucun changement de fiche par référent.
+
+> Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.

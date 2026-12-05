@@ -11,6 +11,10 @@ import type { Keyring } from './shared/keyring.js';
 import { registerHealthRoutes } from './modules/health/presentation/routes.js';
 import { AuditService } from './modules/identity/application/audit.service.js';
 import { AuthService } from './modules/identity/application/auth.service.js';
+import { LockdownService } from './modules/identity/application/lockdown.service.js';
+import { LoginHistoryService } from './modules/identity/application/login-history.service.js';
+import { PasskeyService } from './modules/identity/application/passkey.service.js';
+import { RecoveryCodeService } from './modules/identity/application/recovery-code.service.js';
 import { SessionService } from './modules/identity/application/session.service.js';
 import { SetupService } from './modules/identity/application/setup.service.js';
 import {
@@ -18,10 +22,44 @@ import {
   argon2Hasher,
 } from './modules/identity/infrastructure/password-hasher.js';
 import {
+  type Mailer,
+  disabledMailer,
+  smtpMailer,
+} from './modules/identity/infrastructure/mailer.js';
+import { WebAuthn } from './modules/identity/infrastructure/webauthn.js';
+import {
   SESSION_COOKIE_PLAIN,
   SESSION_COOKIE_SECURE,
 } from './modules/identity/presentation/guards.js';
+import { AccessService } from './modules/folders/application/access.service.js';
+import { ContactService } from './modules/folders/application/contact.service.js';
+import { DocumentService } from './modules/folders/application/document.service.js';
+import { FolderService } from './modules/folders/application/folder.service.js';
+import { GrantService } from './modules/folders/application/grant.service.js';
+import { ProcedureService } from './modules/folders/application/procedure.service.js';
+import { FileStore } from './modules/folders/infrastructure/file-store.js';
+import { registerFolderRoutes } from './modules/folders/presentation/routes.js';
+import { composeContinuity } from './modules/continuity/compose.js';
+import { type ReferentDirectory } from './modules/continuity/application/ports.js';
+import type { TxtResolver } from './modules/continuity/application/notification.service.js';
+import {
+  type Courier,
+  disabledCourier,
+  smtpCourier,
+} from './modules/continuity/infrastructure/courier.js';
+import { registerReferentRoutes } from './modules/referents/presentation/routes.js';
+import { composeDirectory, composeReferents } from './modules/referents/compose.js';
+import { composeAgents, type AgentsRuntime } from './modules/agents/compose.js';
+import { registerAgentRoutes } from './modules/agents/presentation/routes.js';
+import { registerContinuityRoutes } from './modules/continuity/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Services de la plateforme d'agents : l'écoute mTLS (autre port) les réutilise. */
+    agentsRuntime: AgentsRuntime;
+  }
+}
 
 export interface AppDeps {
   db: Db;
@@ -29,6 +67,14 @@ export interface AppDeps {
   setupToken: string;
   clock?: Clock;
   hasher?: PasswordHasher;
+  /** Transport e-mail ; par défaut SMTP explicite (RELAIS_SMTP_URL) ou désactivé. Jamais de repli réel. */
+  mailer?: Mailer;
+  /** Transport des e-mails de continuité (HTML, destinataire unique) ; par défaut SMTP explicite ou désactivé. */
+  courier?: Courier;
+  /** Adresses des personnes de confiance (lot 5) ; par défaut aucune. */
+  referents?: ReferentDirectory;
+  /** Résolveur DNS du diagnostic (injectable en test). */
+  resolver?: TxtResolver;
 }
 
 const CORRELATION = /^[A-Za-z0-9-]{8,64}$/;
@@ -99,12 +145,33 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
 
   await app.register(helmet);
   await app.register(cookie);
-  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute' });
+  await app.register(rateLimit, { global: true, max: config.apiRateLimit, timeWindow: '1 minute' });
   registerHealthRoutes(app, config);
 
   const sessions = new SessionService(deps.db, deps.keyring, clock);
   const audit = new AuditService(deps.db, clock);
-  const auth = new AuthService(deps.db, deps.keyring, clock, hasher, sessions, audit);
+  const origin = new URL(config.publicUrl).origin;
+  const mailer =
+    deps.mailer ?? (config.smtpUrl ? smtpMailer(config.smtpUrl, config.mailFrom) : disabledMailer);
+  const webauthn = new WebAuthn({
+    rpId: config.webauthnRpId,
+    rpName: config.webauthnRpName,
+    origin,
+  });
+  const passkeys = new PasskeyService(deps.db, webauthn, sessions, audit, clock);
+  const recoveryCodes = new RecoveryCodeService(deps.db, deps.keyring, audit);
+  const history = new LoginHistoryService(deps.db, clock, mailer, audit);
+  const lockdown = new LockdownService(deps.db, clock, sessions, audit);
+  const auth = new AuthService(
+    deps.db,
+    deps.keyring,
+    clock,
+    hasher,
+    sessions,
+    audit,
+    passkeys,
+    history,
+  );
   const setup = new SetupService(
     deps.db,
     deps.keyring,
@@ -113,16 +180,109 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     sessions,
     audit,
     deps.setupToken,
+    passkeys,
+    recoveryCodes,
+    history,
     auth,
   );
   registerIdentityRoutes(app, {
     auth,
     setup,
     audit,
+    passkeys,
+    recoveryCodes,
+    history,
+    lockdown,
     sessions,
     cookieSecure: config.cookieSecure,
+    authRateLimit: config.authRateLimit,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
-    publicOrigin: new URL(config.publicUrl).origin,
+    publicOrigin: origin,
+  });
+  const files = new FileStore(config.storageDir, deps.keyring);
+  const access = new AccessService(deps.db);
+  const folderServices = {
+    access,
+    folders: new FolderService(deps.db, clock, access, audit, files),
+    procedures: new ProcedureService(deps.db, access, audit),
+    contacts: new ContactService(deps.db, access, audit),
+    documents: new DocumentService(deps.db, access, audit, files, config.maxUploadBytes),
+  };
+  registerFolderRoutes(app, {
+    ...folderServices,
+    grants: new GrantService(deps.db, access, audit),
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const courier =
+    deps.courier ??
+    (config.smtpUrl ? smtpCourier(config.smtpUrl, config.mailFrom) : disabledCourier);
+  const shared = composeDirectory({ db: deps.db, clock, keyring: deps.keyring, audit });
+  const continuity = composeContinuity({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    courier,
+    referents: deps.referents ?? shared.directory,
+    hook: shared.hook,
+    audit,
+    publicUrl: origin,
+    smtpUrl: config.smtpUrl,
+    mailFrom: config.mailFrom,
+    log: app.log,
+    ...(deps.resolver ? { resolver: deps.resolver } : {}),
+  });
+  registerContinuityRoutes(app, {
+    continuity: continuity.continuity,
+    notifications: continuity.notifications,
+    templates: continuity.templates,
+    simulations: continuity.simulations,
+    publicRateLimit: config.authRateLimit,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const referents = composeReferents(
+    {
+      db: deps.db,
+      clock,
+      keyring: deps.keyring,
+      courier,
+      audit,
+      lockedDown: () => lockdown.isActive(),
+      maxExportBytes: config.maxExportBytes,
+    },
+    folderServices,
+    shared,
+  );
+  registerReferentRoutes(app, {
+    ...referents,
+    cookieSecure: config.cookieSecure,
+    publicRateLimit: config.authRateLimit,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const agentsRuntime = composeAgents({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    audit,
+    access,
+    agentUrl: config.agentUrl,
+    agentHosts: config.agentHosts,
+  });
+  app.decorate('agentsRuntime', agentsRuntime);
+  registerAgentRoutes(app, {
+    agents: agentsRuntime.agents,
+    sources: agentsRuntime.sources,
+    broker: agentsRuntime.broker,
+    referentAccess: referents.access,
+    cookieSecure: config.cookieSecure,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
   });
   return app;
 }

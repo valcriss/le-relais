@@ -177,7 +177,11 @@ describe('connexion', () => {
     expect(res.json()).toMatchObject({ mfaRequired: true });
     expect((await c.call('GET', '/api/v1/auth/sessions')).statusCode).toBe(403);
     const info = (await c.call('GET', '/api/v1/auth/session')).json();
-    expect(info).toEqual({ authenticated: false, stage: 'mfa_pending' });
+    expect(info).toEqual({
+      authenticated: false,
+      stage: 'mfa_pending',
+      csrfToken: c.csrf,
+    });
   });
 
   it('TOTP valide : session complète, jeton renouvelé (anti-fixation)', async () => {

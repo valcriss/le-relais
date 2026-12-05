@@ -22,6 +22,8 @@ Statut : **proposé** — paramètres à valider par le propriétaire (la spéci
 
 La révocation de sessions exige une réauthentification récente.
 
-## Périmètre de cette tranche et reste à faire
-Livré : base, setup jusqu'à la validation du TOTP, connexion mot de passe + TOTP ou code de secours, sessions, CSRF, step-up, audit, limitation de débit.
-**Reste** : enrôlement et connexion par Passkey WebAuthn (RP ID à fixer), génération/affichage unique des dix codes de récupération et finalisation du setup (aujourd'hui, `setupComplete` n'est jamais mis à `true` par l'API), interface Angular, E2E Playwright de ces parcours, notification de nouvelle connexion, historique de connexions, centre de sécurité, procédure de récupération hors ligne.
+## Périmètre
+Tranche 1 : base, setup jusqu'à la validation du TOTP, connexion mot de passe + TOTP ou code de secours, sessions, CSRF, step-up, audit, limitation de débit.
+Tranche 2 (voir [ADR 0015](0015-passkeys-notifications-e2e.md)) : Passkeys WebAuthn, finalisation du setup, codes de récupération, interface Angular, E2E, notification et historique de connexion, verrouillage d'urgence, régénération des codes. Jeton CSRF désormais dérivé du jeton de session.
+
+**Toujours ouvert, à décider par le propriétaire** : validation des paramètres du tableau ci-dessus ; rotation de la clé principale ; RP ID WebAuthn ; procédure de récupération hors ligne (proposition : `docs/25-recovery-procedure.md`).

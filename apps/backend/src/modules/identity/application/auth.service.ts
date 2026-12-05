@@ -7,11 +7,14 @@ import { normalizeRecoveryCode } from '../domain/recovery-code.js';
 import type { PasswordHasher } from '../infrastructure/password-hasher.js';
 import { verifyTotp } from '../infrastructure/totp.js';
 import type { AuditService } from './audit.service.js';
+import type { LoginHistoryService } from './login-history.service.js';
+import type { PasskeyService } from './passkey.service.js';
 import type { ActiveSession, IssuedSession, SessionService } from './session.service.js';
 
 export interface RequestContext {
   correlationId: string;
   userAgent?: string;
+  ip?: string;
 }
 
 export const TOTP_CONTEXT = 'owner-totp';
@@ -27,6 +30,8 @@ export class AuthService {
     private readonly hasher: PasswordHasher,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly passkeys: PasskeyService,
+    private readonly history: LoginHistoryService,
   ) {
     this.dummyHash = hasher.hash(randomToken());
   }
@@ -50,7 +55,10 @@ export class AuthService {
       password,
     );
     if (!eligible || !ok) {
-      if (eligible) await this.registerFailure(owner.id);
+      if (eligible) {
+        await this.registerFailure(owner.id);
+        await this.history.record(owner.id, 'failure', 'password', ctx);
+      }
       await this.audit.record({
         actor: 'anonyme',
         type: 'auth.login',
@@ -66,7 +74,7 @@ export class AuthService {
       result: 'success',
       correlationId: ctx.correlationId,
     });
-    return this.sessions.issue(owner.id, 'mfa_pending', ctx.userAgent);
+    return this.sessions.issue(owner.id, 'mfa_pending', ctx.userAgent, ctx.ip);
   }
 
   /** Second facteur TOTP après le mot de passe : élève la session (nouveau jeton). */
@@ -75,15 +83,53 @@ export class AuthService {
     code: string,
     ctx: RequestContext,
   ): Promise<IssuedSession> {
-    await this.checkTotp(session.ownerId, code, ctx, 'auth.totp');
+    try {
+      await this.checkTotp(session.ownerId, code, ctx, 'auth.totp');
+    } catch (e) {
+      await this.history.record(session.ownerId, 'failure', 'totp', ctx);
+      throw e;
+    }
+    return this.completeLogin(session, 'totp', ctx);
+  }
+
+  /** Assertion WebAuthn (user verification exigée) après le mot de passe : élève la session. */
+  async verifyPasskeyLogin(
+    session: ActiveSession,
+    response: Record<string, unknown>,
+    ctx: RequestContext,
+  ): Promise<IssuedSession> {
+    await this.assertNotLocked(session.ownerId, ctx, 'auth.passkey');
+    if (!(await this.passkeys.verifyAuthentication(session, response))) {
+      await this.registerFailure(session.ownerId);
+      await this.history.record(session.ownerId, 'failure', 'passkey', ctx);
+      await this.audit.record({
+        actor: session.ownerId,
+        type: 'auth.passkey',
+        result: 'failure',
+        correlationId: ctx.correlationId,
+      });
+      throw invalidCredentials();
+    }
+    await this.resetFailures(session.ownerId);
+    return this.completeLogin(session, 'passkey', ctx);
+  }
+
+  private async completeLogin(
+    session: ActiveSession,
+    method: 'totp' | 'passkey' | 'recovery',
+    ctx: RequestContext,
+  ): Promise<IssuedSession> {
     await this.audit.record({
       actor: session.ownerId,
       type: 'auth.login',
       result: 'success',
       correlationId: ctx.correlationId,
-      metadata: { method: 'totp' },
+      metadata: { method },
     });
-    return this.sessions.upgrade(session, 'full', ctx.userAgent);
+    await this.history.record(session.ownerId, 'success', method, ctx);
+    const issued = await this.sessions.upgrade(session, 'full', ctx.userAgent, ctx.ip);
+    await this.history.notifyNewLogin(session.ownerId, method, ctx);
+    return issued;
   }
 
   /** Code de secours à usage unique, consommé atomiquement. */
@@ -100,6 +146,7 @@ export class AuthService {
     });
     if (consumed.count !== 1) {
       await this.registerFailure(session.ownerId);
+      await this.history.record(session.ownerId, 'failure', 'recovery', ctx);
       await this.audit.record({
         actor: session.ownerId,
         type: 'auth.recovery',
@@ -109,14 +156,7 @@ export class AuthService {
       throw invalidCredentials();
     }
     await this.resetFailures(session.ownerId);
-    await this.audit.record({
-      actor: session.ownerId,
-      type: 'auth.login',
-      result: 'success',
-      correlationId: ctx.correlationId,
-      metadata: { method: 'recovery' },
-    });
-    return this.sessions.upgrade(session, 'full', ctx.userAgent);
+    return this.completeLogin(session, 'recovery', ctx);
   }
 
   /** Réauthentification récente (action sensible) par un nouveau code TOTP. */

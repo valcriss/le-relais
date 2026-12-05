@@ -11,3 +11,6 @@ Filtres dossier, état, priorité, responsable, échéance ; compteurs et progre
 
 ## Activations
 Créer instance des tâches par activation, historique conservé lors de reprise. Nouvelle activation repart des définitions originales, sans effacer anciennes exécutions. Tests de dépendance circulaire, attribution hors ACL, accès transversal, recette échouée, clôture, activation répétée et commentaires.
+
+## Implémentation (lot 5)
+Définitions par dossier (priorité, échéance relative à l'activation, responsable, prérequis acycliques) ; une instance par activation, historique conservé ; `IN_PROGRESS` et `DONE` exigent des prérequis `DONE` (« Sans suite » ne les satisfait pas, à valider) ; les référents changent l'état, commentent et ajoutent des tâches complémentaires (200 par dossier et activation) ; un prérequis inaccessible n'est que compté. Notifications de tâches et recettes : lots suivants. Voir [ADR 0018](adr/0018-referents-liens-taches-exports.md).

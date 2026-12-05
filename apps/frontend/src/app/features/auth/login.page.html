@@ -1,0 +1,78 @@
+<main>
+  <div class="theme"><rl-theme-toggle /></div>
+  <section aria-labelledby="titre">
+    <rl-logo [size]="36" />
+    @switch (stage()) {
+      @case ('credentials') {
+        <h1 id="titre" #title tabindex="-1">Connexion</h1>
+        <p class="rl-muted">Préparer demain, protéger ses proches.</p>
+        <form [formGroup]="credentials" (submit)="submitCredentials($event)" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Adresse e-mail</mat-label>
+            <input matInput type="email" formControlName="email" autocomplete="username" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Mot de passe</mat-label>
+            <input
+              matInput
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+            />
+          </mat-form-field>
+          @if (error()) {
+            <p class="rl-error" role="alert">{{ error() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">Continuer</button>
+        </form>
+      }
+      @case ('totp') {
+        <h1 id="titre" #title tabindex="-1">Second facteur</h1>
+        <p class="rl-muted">Mot de passe validé. Confirmez votre identité (valable 5 minutes).</p>
+        <form (submit)="submitTotp($event)" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Code TOTP à 6 chiffres</mat-label>
+            <input
+              matInput
+              [formControl]="totp"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+            />
+          </mat-form-field>
+          @if (error()) {
+            <p class="rl-error" role="alert">{{ error() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">Se connecter</button>
+        </form>
+        <div class="actions">
+          <button mat-stroked-button type="button" (click)="usePasskey()" [disabled]="busy()">
+            Utiliser une Passkey
+          </button>
+          <button mat-button type="button" (click)="showRecovery()">
+            Utiliser un code de secours
+          </button>
+          <button mat-button type="button" (click)="restart()">Recommencer</button>
+        </div>
+      }
+      @case ('recovery') {
+        <h1 id="titre" #title tabindex="-1">Code de secours</h1>
+        <p class="rl-muted">Chaque code ne peut servir qu’une seule fois.</p>
+        <form (submit)="submitRecovery($event)" novalidate>
+          <mat-form-field appearance="outline">
+            <mat-label>Code de secours</mat-label>
+            <input matInput [formControl]="recovery" autocomplete="off" spellcheck="false" />
+            <mat-hint>Format XXXX-XXXX-XXXX-XXXX</mat-hint>
+          </mat-form-field>
+          @if (error()) {
+            <p class="rl-error" role="alert">{{ error() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="busy()">Se connecter</button>
+        </form>
+        <div class="actions">
+          <button mat-button type="button" (click)="showTotp()">Retour au code TOTP</button>
+        </div>
+      }
+    }
+  </section>
+</main>

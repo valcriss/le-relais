@@ -109,5 +109,92 @@ export interface SessionSummary {
   createdAt: string;
   lastSeenAt: string;
   userAgent: string | null;
+  ip: string | null;
   current: boolean;
 }
+
+export type MfaMethod = 'totp' | 'passkey' | 'recovery';
+
+export interface LoginResponse {
+  mfaRequired: true;
+  methods: MfaMethod[];
+  csrfToken: string;
+}
+
+/** Options WebAuthn au format JSON (PublicKeyCredential*OptionsJSON), produites par le serveur. */
+export interface PasskeyOptionsResponse {
+  options: Record<string, unknown>;
+}
+
+/** Réponse WebAuthn au format JSON (toJSON() du navigateur), validée en profondeur côté serveur. */
+export interface PasskeyVerifyRequest {
+  response: Record<string, unknown>;
+  name?: string;
+}
+
+export const passkeyVerifySchema = {
+  type: 'object',
+  required: ['response'],
+  additionalProperties: false,
+  properties: {
+    // Structure interne validée par la bibliothèque WebAuthn ; la taille est bornée par le serveur.
+    response: {
+      type: 'object',
+      required: ['id', 'rawId', 'type', 'response'],
+      properties: {
+        id: { type: 'string', maxLength: 1400 },
+        rawId: { type: 'string', maxLength: 1400 },
+        type: { type: 'string', enum: ['public-key'] },
+        response: { type: 'object' },
+      },
+    },
+    name: { type: 'string', minLength: 1, maxLength: 60 },
+  },
+} as const;
+
+export interface PasskeySummary {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  deviceType: string;
+  backedUp: boolean;
+}
+
+export interface RecoveryCodesResponse {
+  codes: string[];
+}
+
+export interface RecoveryCodesStatus {
+  remaining: number;
+  total: number;
+}
+
+export interface SetupStatus {
+  closed: boolean;
+}
+
+export interface SetupProgress {
+  totpConfirmed: boolean;
+  passkeys: number;
+  recoveryCodesGenerated: boolean;
+}
+
+export interface LoginEventSummary {
+  id: string;
+  at: string;
+  result: 'success' | 'failure';
+  method: string;
+  ip: string | null;
+  userAgent: string | null;
+}
+
+export interface LockdownStatus {
+  active: boolean;
+  since: string | null;
+}
+
+export * from './folders.js';
+export * from './continuity.js';
+export * from './referents.js';
+export * from './agents.js';

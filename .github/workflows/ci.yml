@@ -26,8 +26,13 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U relais_test" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '8025:8025']
     env:
       TEST_DATABASE_URL: postgresql://relais_test:test-uniquement@localhost:5432/relais_test
+      MAILPIT_SMTP_URL: smtp://localhost:1025
+      MAILPIT_API_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,6 +40,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Les tests d'intégration et E2E du lot 6 compilent l'agent Go réel : toolchain obligatoire, aucun saut silencieux.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/agent/go.mod
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm run typecheck
@@ -51,8 +60,25 @@ jobs:
           retention-days: 14
 
   e2e:
-    name: E2E Playwright (prototype, accessibilité, visuel)
+    name: E2E Playwright (prototype, authentification, accessibilité, visuel)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_DB: relais_test
+          POSTGRES_USER: relais_test
+          POSTGRES_PASSWORD: test-uniquement
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U relais_test" --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports: ['1025:1025', '8025:8025']
+    env:
+      TEST_DATABASE_URL: postgresql://relais_test:test-uniquement@localhost:5432/relais_test
+      MAILPIT_SMTP_URL: smtp://localhost:1025
+      MAILPIT_API_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,7 +86,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/agent/go.mod
       - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:packages
+      - run: pnpm --filter @relais/backend run generate
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -85,8 +116,10 @@ jobs:
           go-version-file: apps/agent/go.mod
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
-      - run: go test -race -coverprofile=coverage.out ./...
-      - run: go tool cover -func=coverage.out | tail -1
+      - run: go test -race ./...
+      # Seuils par paquet (sécurité agent : politique et garde à 100 %) ; les liens symboliques sont testés sous Linux.
+      - run: bash scripts/coverage-gate.sh
+      - run: GOOS=windows go vet ./... && GOOS=darwin go vet ./...
 
   security:
     name: Sécurité (secrets, dépendances, système de fichiers)
@@ -105,7 +138,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level=high
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           severity: CRITICAL,HIGH

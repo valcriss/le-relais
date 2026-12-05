@@ -50,6 +50,11 @@ export class Keyring {
     return Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8');
   }
 
+  /** Clé propre à un fichier (HKDF, sel = identifiant) : un fichier compromis ne révèle pas les autres. */
+  fileKey(fileId: string): Buffer {
+    return Buffer.from(hkdfSync('sha256', this.master, `relais/v1/file/${fileId}`, 'file', 32));
+  }
+
   /** Empreinte à clé (HMAC-SHA256) de jetons aléatoires à forte entropie : stockage sans le jeton. */
   hash(purpose: string, value: string): string {
     return createHmac('sha256', this.derive(`hash:${purpose}`))

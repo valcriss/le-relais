@@ -11,3 +11,5 @@ Prévisualisation référent : lecture seule. Simulation interactive : données 
 
 ## Acceptation
 Tester absence/chevauchement d'email de test, CC/BCC, erreur SMTP, redémarrage, concurrence réel/simulé, token croisé, agent réel inaccessible à simulation, permissions et échéances réelles inchangées. Les logs distinguent destinataire prévu et effectivement utilisé sans divulguer de secrets.
+
+> Implémentation (lot 4) : voir [ADR 0017](adr/0017-continuite-notifications-simulation.md) et les routes de `docs/20-api.md`.

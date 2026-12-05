@@ -11,3 +11,5 @@ Envoyer un modèle ou tous vers des adresses de test vérifiées et distinctes d
 
 ## Acceptation
 Vérifier destinataires d'enveloppe, To/CC/BCC, rendu HTML/texte, variables invalides, échecs partiels, retry, historique, test sans changement de plan. Mailpit pour CI, aucun SMTP réel dans CI.
+
+> Implémentation (lot 4) : voir [ADR 0017](adr/0017-continuite-notifications-simulation.md) et les routes de `docs/20-api.md`.

@@ -6,8 +6,10 @@ COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
 COPY packages/contracts/package.json packages/contracts/
 RUN pnpm install --frozen-lockfile
+COPY packages packages
 COPY apps/frontend apps/frontend
-RUN pnpm --filter @relais/frontend run build
+RUN pnpm --filter @relais/contracts run build \
+ && pnpm --filter @relais/frontend run build
 
 FROM nginxinc/nginx-unprivileged:1.28-alpine
 COPY infrastructure/docker/nginx.conf /etc/nginx/conf.d/default.conf

@@ -10,3 +10,8 @@ Fichiers internes hors webroot, chiffrement obligatoire, clé hors DB, TLS, auto
 
 ## Disponibilité
 Agent absent : indiquer état, dernière disponibilité, instructions alternatives et hébergeur ; documents internes accessibles. Limites de taille/espace et nettoyage temporaires. Tests de traversal, symlink, téléchargement interrompu, fichier volumineux, ACL, miniature et panne agent.
+
+> Implémentation (lot 3) : voir [ADR 0016](adr/0016-dossiers-acl-documents.md) et les routes de `docs/20-api.md`.
+
+## Implémentation : sources de fichiers distantes (lot 6, ADR 0019 proposé)
+Une **source** relie un dossier à une ressource `files` déclarée par un agent (et un sous-dossier facultatif). La console ne copie ni ne conserve les fichiers : chaque lecture est relayée en direct, droits revérifiés (propriétaire ou personne de confiance de la racine ; 404 anti-divulgation). Parcours en lecture seule (liste, taille, date, type), téléchargement avec plages, **galerie** (miniatures JPEG produites par l'agent pour JPEG/PNG/GIF, chargement paresseux), visionneuse plein écran (précédent/suivant, flèches, Échap). Aperçu en ligne seulement pour les types sûrs dont la signature correspond, CSP stricte ; sinon pièce jointe. Agent hors ligne ou révoqué : message explicite (503 `agent_unavailable`, dernière activité). Les référents n'ont accès qu'aux sources des dossiers de leurs racines. Pas de vignettes vidéo.

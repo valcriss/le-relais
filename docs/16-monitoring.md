@@ -11,3 +11,6 @@ Dates de vérification contacts, procédures, dossiers, recettes, accès Bitward
 
 ## Maintenance
 Version console/agents, compatibilité, changelog, détection facultative version, sauvegarde avant migration, retour arrière documenté, images versionnées, déploiement manuel. Mode maintenance admin/CLI : référents et nouvelles recettes suspendus, opérations en cours finalisées sûrement, scheduler/notifications suspendus, échéances décalées, supervision/journaux/sauvegarde/restauration accessibles. Alerte externe en cas d'oubli. Ne pas confondre maintenance et verrouillage d'urgence. Tester reprise après crash et maintenance prolongée.
+
+## Implémentation : santé des agents (lot 6)
+Chaque agent publie toutes les 30 s version, version de protocole, ressources déclarées (disponibilité, espace libre) et indicateurs de santé ; la console affiche **En attente d'enrôlement / En ligne / Hors ligne (90 s sans battement) / Révoqué**, signale une version incompatible et date l'expiration du certificat. Le conteneur de l'agent expose un `HEALTHCHECK` fondé sur un témoin local écrit à chaque battement accepté. Alertes sur agents hors ligne, inventaire Docker et supervision globale : lots 7 et 8.

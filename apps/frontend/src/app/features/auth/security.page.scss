@@ -1,0 +1,36 @@
+.row {
+  display: flex;
+  gap: var(--rl-space-3);
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.row mat-form-field {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+.ua {
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+  font-size: var(--rl-text-small);
+}
+.codes {
+  columns: 2;
+  padding-left: var(--rl-space-6);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+table {
+  margin-bottom: var(--rl-space-3);
+}
+@media (max-width: 40rem) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}

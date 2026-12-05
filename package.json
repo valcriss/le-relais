@@ -18,6 +18,12 @@
     "test:coverage": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test:coverage",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts --trace off"
   },
+  "pnpm": {
+    "overrides": {
+      "effect": ">=3.22.1 <4",
+      "http-proxy-middleware": ">=4.2.2 <5"
+    }
+  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",

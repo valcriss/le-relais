@@ -22,6 +22,7 @@
   --rl-border: #dfe1e6;
   --rl-border-strong: #7a869a;
   --rl-focus: #1d7afc;
+  --rl-qr-bg: #ffffff; // fond clair imposé pour un scan fiable du QR
 }
 
 :root[data-theme='dark'] {
@@ -46,6 +47,7 @@
   --rl-border: #454f59;
   --rl-border-strong: #8c9bab;
   --rl-focus: #85b8ff;
+  --rl-qr-bg: #ffffff;
 }
 
 :root {

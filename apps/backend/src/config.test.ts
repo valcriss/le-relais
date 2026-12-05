@@ -23,7 +23,47 @@ describe('loadConfig', () => {
       cookieSecure: true,
       masterKeyFile: base.RELAIS_MASTER_KEY_FILE,
       setupTokenFile: base.RELAIS_SETUP_TOKEN_FILE,
+      webauthnRpId: 'relais.exemple.test',
+      webauthnRpName: 'Le Relais',
+      smtpUrl: undefined,
+      mailFrom: 'Le Relais <securite@relais.invalid>',
+      authRateLimit: 10,
+      apiRateLimit: 300,
+      schedulerIntervalSeconds: 300,
+      storageDir: '/var/lib/relais/files',
+      maxUploadBytes: 100 * 1024 * 1024,
+      maxExportBytes: 256 * 1024 * 1024,
+      agentPort: 8443,
+      agentUrl: 'https://relais.exemple.test:8443',
+      agentHosts: ['relais.exemple.test'],
     });
+  });
+
+  it('configure l’écoute des agents', () => {
+    expect(
+      loadConfig({
+        ...base,
+        RELAIS_AGENT_PORT: '9443',
+        RELAIS_AGENT_URL: 'https://agents.exemple.test:9443',
+        RELAIS_AGENT_HOSTS: 'agents.exemple.test, 10.0.0.5,',
+      }),
+    ).toMatchObject({
+      agentPort: 9443,
+      agentUrl: 'https://agents.exemple.test:9443',
+      agentHosts: ['agents.exemple.test', '10.0.0.5'],
+    });
+    expect(loadConfig({ ...base, RELAIS_AGENT_PORT: '0' }).agentPort).toBe(0);
+    expect(loadConfig({ ...base, RELAIS_AGENT_URL: 'https://[::1]:8443' }).agentHosts).toEqual([
+      '::1',
+    ]);
+  });
+
+  it.each([
+    ['RELAIS_AGENT_PORT', '70000'],
+    ['RELAIS_AGENT_PORT', 'x'],
+    ['RELAIS_AGENT_URL', 'pas une url'],
+  ])('rejette %s invalide (%s)', (name, value) => {
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(`${name} invalide`);
   });
 
   it("lit l'environnement", () => {
@@ -77,5 +117,79 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, RELAIS_PUBLIC_URL: 'pas une url' })).toThrow(
       'RELAIS_PUBLIC_URL invalide',
     );
+  });
+
+  it('une variable WebAuthn vide (Compose) retombe sur la valeur par défaut', () => {
+    const c = loadConfig({ ...base, RELAIS_WEBAUTHN_RP_ID: '', RELAIS_WEBAUTHN_RP_NAME: '' });
+    expect([c.webauthnRpId, c.webauthnRpName]).toEqual(['relais.exemple.test', 'Le Relais']);
+  });
+
+  it('configure WebAuthn et le transport e-mail explicitement', () => {
+    const c = loadConfig({
+      ...base,
+      RELAIS_WEBAUTHN_RP_ID: 'exemple.test',
+      RELAIS_WEBAUTHN_RP_NAME: 'Relais perso',
+      RELAIS_SMTP_URL: 'smtp://127.0.0.1:51025',
+      RELAIS_MAIL_FROM: 'a@exemple.test',
+    });
+    expect(c).toMatchObject({
+      webauthnRpId: 'exemple.test',
+      webauthnRpName: 'Relais perso',
+      smtpUrl: 'smtp://127.0.0.1:51025',
+      mailFrom: 'a@exemple.test',
+    });
+  });
+
+  it("lit l'URL SMTP depuis un fichier secret", () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'relais-cfg-')), 'smtp');
+    writeFileSync(file, 'smtp://127.0.0.1:51025\n');
+    expect(loadConfig({ ...base, RELAIS_SMTP_URL_FILE: file }).smtpUrl).toBe(
+      'smtp://127.0.0.1:51025',
+    );
+  });
+
+  it.each(['0', 'abc', '1.5'])('rejette une limite de débit invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_AUTH_RATE_LIMIT: v })).toThrow(
+      'RELAIS_AUTH_RATE_LIMIT invalide',
+    );
+  });
+
+  it.each(['0', 'abc', '1.5', '20000'])('rejette une taille de dépôt invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_MAX_UPLOAD_MB: v })).toThrow(
+      'RELAIS_MAX_UPLOAD_MB invalide',
+    );
+  });
+
+  it.each(['0', 'abc', '1.5', '5000'])('rejette une taille d’export invalide (%s)', (v) => {
+    expect(() => loadConfig({ ...base, RELAIS_MAX_EXPORT_MB: v })).toThrow(
+      'RELAIS_MAX_EXPORT_MB invalide',
+    );
+    expect(loadConfig({ ...base, RELAIS_MAX_EXPORT_MB: '8' }).maxExportBytes).toBe(8 * 1024 * 1024);
+  });
+
+  it('configure le stockage des documents', () => {
+    const c = loadConfig({ ...base, RELAIS_STORAGE_DIR: '/data/f', RELAIS_MAX_UPLOAD_MB: '5' });
+    expect([c.storageDir, c.maxUploadBytes]).toEqual(['/data/f', 5 * 1024 * 1024]);
+  });
+
+  it('refuse une limite de débit API invalide et accepte une limite explicite', () => {
+    expect(() => loadConfig({ ...base, RELAIS_API_RATE_LIMIT: '0' })).toThrow(
+      'RELAIS_API_RATE_LIMIT',
+    );
+    expect(loadConfig({ ...base, RELAIS_API_RATE_LIMIT: '900' }).apiRateLimit).toBe(900);
+  });
+
+  it('configure la période du scheduler et refuse les valeurs hors bornes', () => {
+    expect(
+      loadConfig({ ...base, RELAIS_SCHEDULER_INTERVAL_SECONDS: '60' }).schedulerIntervalSeconds,
+    ).toBe(60);
+    for (const v of ['1', '4000', 'x'])
+      expect(() => loadConfig({ ...base, RELAIS_SCHEDULER_INTERVAL_SECONDS: v })).toThrow(
+        'RELAIS_SCHEDULER_INTERVAL_SECONDS',
+      );
+  });
+
+  it('accepte une limite de débit explicite', () => {
+    expect(loadConfig({ ...base, RELAIS_AUTH_RATE_LIMIT: '50' }).authRateLimit).toBe(50);
   });
 });

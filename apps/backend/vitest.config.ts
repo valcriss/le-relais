@@ -30,6 +30,26 @@ export default defineConfig({
         branches: 80,
         'src/modules/identity/**': { lines: 100, branches: 100 },
         'src/shared/keyring.ts': { lines: 100, branches: 100 },
+        // ACL, arbre et déplacements (droits par racine) : module critique.
+        'src/modules/folders/application/access.service.ts': { lines: 100, branches: 100 },
+        'src/modules/folders/application/grant.service.ts': { lines: 100, branches: 100 },
+        'src/modules/folders/application/folder.service.ts': { lines: 100, branches: 100 },
+        // Continuité/échéances, isolation des simulations et livraison : modules critiques.
+        'src/modules/continuity/domain/cycle.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/domain/recipients.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/continuity.service.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/simulation.service.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/delivery.service.ts': { lines: 100, branches: 100 },
+        // Liens, sessions, code à usage unique et droits des référents : modules critiques.
+        'src/modules/referents/application/access.service.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/application/trusted.service.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/application/directory.ts': { lines: 100, branches: 100 },
+        'src/modules/referents/domain/tasks.ts': { lines: 100, branches: 100 },
+        // Agents : autorité de certification, authentification mTLS, courtier, sources et chemins : sécurité agent.
+        'src/modules/agents/application/**': { lines: 100, branches: 100 },
+        'src/modules/agents/domain/**': { lines: 100, branches: 100 },
+        'src/modules/agents/presentation/agent-server.ts': { lines: 100, branches: 100 },
+        'src/modules/agents/compose.ts': { lines: 100, branches: 100 },
       },
     },
   },

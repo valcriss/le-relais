@@ -27,10 +27,29 @@ services:
       RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
       RELAIS_PUBLIC_URL: ${RELAIS_PUBLIC_URL:-http://localhost:4200}
       RELAIS_COOKIE_SECURE: ${RELAIS_COOKIE_SECURE:-true}
+      # RP ID WebAuthn : DÉCISION DU PROPRIÉTAIRE avant production (ADR 0015). Vide = nom d'hôte de RELAIS_PUBLIC_URL.
+      RELAIS_WEBAUTHN_RP_ID: ${RELAIS_WEBAUTHN_RP_ID:-}
       DATABASE_URL_FILE: /run/secrets/database_url
       RELAIS_MASTER_KEY_FILE: /run/secrets/master_key
       RELAIS_SETUP_TOKEN_FILE: /run/secrets/setup_token
+      # Documents internes chiffrés (volume relais-files, à inclure dans les sauvegardes avec la base).
+      RELAIS_STORAGE_DIR: /var/lib/relais/files
+      RELAIS_MAX_UPLOAD_MB: ${RELAIS_MAX_UPLOAD_MB:-100}
+      # Export documentaire des personnes de confiance (Mo, 1 à 2048).
+      RELAIS_MAX_EXPORT_MB: ${RELAIS_MAX_EXPORT_MB:-256}
+      # Continuité : transport SMTP explicite (aucun repli) et période du scheduler du worker (5 à 3600 s).
+      RELAIS_SMTP_URL: ${RELAIS_SMTP_URL:-}
+      RELAIS_MAIL_FROM: ${RELAIS_MAIL_FROM:-Le Relais <relais@localhost>}
+      RELAIS_SCHEDULER_INTERVAL_SECONDS: ${RELAIS_SCHEDULER_INTERVAL_SECONDS:-300}
+      # Écoute des agents (HTTPS/mTLS, port dédié, sans terminaison par le proxy). 0 = désactivée (ADR 0019).
+      RELAIS_AGENT_PORT: ${RELAIS_AGENT_PORT:-8443}
+      # URL que les agents utilisent et noms du certificat serveur : à fixer AVANT le premier enrôlement.
+      RELAIS_AGENT_URL: ${RELAIS_AGENT_URL:-}
+      RELAIS_AGENT_HOSTS: ${RELAIS_AGENT_HOSTS:-}
     secrets: [database_url, master_key, setup_token]
+    volumes: [relais-files:/var/lib/relais/files]
+    # Port des agents : à restreindre par pare-feu/VPN aux serveurs gérés (jamais exposé à Internet sans filtrage).
+    ports: ['${RELAIS_AGENT_PORT:-8443}:${RELAIS_AGENT_PORT:-8443}']
     depends_on:
       relais-postgres: { condition: service_healthy }
     networks: [internal, edge]
@@ -74,6 +93,7 @@ networks:
 
 volumes:
   postgres-data: {}
+  relais-files: {}
 
 secrets:
   postgres_password:
