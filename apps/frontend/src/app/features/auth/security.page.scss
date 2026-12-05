@@ -4,6 +4,10 @@
   flex-wrap: wrap;
   align-items: baseline;
 }
+.row mat-form-field {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
 .ua {
   max-width: 18rem;
   overflow-wrap: anywhere;
