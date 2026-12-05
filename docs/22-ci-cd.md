@@ -1,0 +1,6 @@
+# Industrialisation et CI/CD
+
+GitHub Actions et GHCR, dépôt personnel ; visibilité privée recommandée, aucune donnée personnelle dans code. Pipeline : format/lint, typecheck TS/Go, unitaires, seuils, intégration, build images, Compose test, Playwright, restauration, sécurité, SBOM, rapports, publication images versionnées, déploiement manuel. Aucun artefact de production publié si contrôle obligatoire échoue. Contrôles critiques applicables bloquants, exception temporaire explicite auditée. Gitleaks, Trivy, SAST, analyse dépendances/licences/Docker, OWASP ZAP sur environnement isolé. Images non-root si possible, healthchecks, tags SemVer et digest, migrations testées, sauvegarde avant déploiement, rollback documenté. Secrets via CI/secret files, permissions minimales, logs sans secrets. Conserver rapports de couverture, Playwright traces, restauration, scans et SBOM ; durée de rétention à définir.
+
+## Conventions
+Conventional Commits (feat, fix, docs, test, refactor, chore, fix(security)), CHANGELOG par version, ADR pour choix structurants. Commandes Make définies dans architecture. DoD : spec, design, validation, permissions, erreurs, unit/int/E2E, couverture, audit, docs, CI verte. Aucun déploiement automatique. Les workflows exacts sont des livrables du lot 0.
