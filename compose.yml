@@ -1,0 +1,62 @@
+# Déploiement de référence (console). L'agent tourne sur les serveurs cibles : voir compose.agent.yml.
+name: relais
+services:
+  relais-postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-relais}
+      POSTGRES_USER: ${POSTGRES_USER:-relais}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-relais} -d ${POSTGRES_DB:-relais}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  relais-backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    image: ghcr.io/valcriss/le-relais-backend:${RELAIS_VERSION:-0.1.0}
+    environment:
+      RELAIS_VERSION: ${RELAIS_VERSION:-0.1.0}
+      RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
+    depends_on:
+      relais-postgres: { condition: service_healthy }
+    networks: [internal, edge]
+    restart: unless-stopped
+
+  relais-worker:
+    image: ghcr.io/valcriss/le-relais-backend:${RELAIS_VERSION:-0.1.0}
+    command: ['node', 'dist/worker.js']
+    environment:
+      RELAIS_VERSION: ${RELAIS_VERSION:-0.1.0}
+      RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
+    healthcheck: { disable: true }
+    depends_on:
+      relais-postgres: { condition: service_healthy }
+    networks: [internal]
+    restart: unless-stopped
+
+  relais-frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    image: ghcr.io/valcriss/le-relais-frontend:${RELAIS_VERSION:-0.1.0}
+    networks: [edge]
+    restart: unless-stopped
+
+networks:
+  internal: { internal: true }
+  edge: {}
+
+volumes:
+  postgres-data: {}
+
+secrets:
+  postgres_password:
+    file: ${POSTGRES_PASSWORD_FILE:-./secrets/postgres_password}

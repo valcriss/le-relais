@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.angular/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+secrets/*
+!secrets/README.md
+*.pem
+*.key
+apps/agent/bin/
+apps/agent/coverage.out

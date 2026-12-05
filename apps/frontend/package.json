@@ -1,0 +1,32 @@
+{
+  "name": "@relais/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "dev": "ng serve",
+    "build": "ng build",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "test": "ng test --no-watch",
+    "test:coverage": "ng test --no-watch --coverage"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/forms": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "@angular/router": "22.3.2",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

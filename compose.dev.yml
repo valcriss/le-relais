@@ -1,0 +1,11 @@
+# Surcharge de développement : ports locaux et Mailpit. Aucun envoi réel.
+services:
+  relais-backend:
+    ports: ['127.0.0.1:3000:3000']
+    environment: { RELAIS_LOG_LEVEL: debug }
+  relais-frontend:
+    ports: ['127.0.0.1:4200:8080']
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8025:8025']
+    networks: [internal, edge]

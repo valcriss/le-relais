@@ -2,8 +2,19 @@
 
 Préparer demain, protéger ses proches.
 
-Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient **les spécifications initiales**, pas une application implémentée. Aucun service, compte, agent ou pipeline n'est encore créé.
+Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications et le **squelette du lot 0** (monorepo, tests de base, Docker, CI). Aucune fonctionnalité métier n'est encore implémentée.
 
-Commencer par [project.md](project.md), puis [AGENTS.md](AGENTS.md) et [la roadmap](docs/24-roadmap.md). Les documents numérotés constituent les spécifications de référence. Les commandes Make, fichiers Compose, schémas OpenAPI et tests décrits sont des livrables à réaliser, et ne sont pas encore exécutables.
+Commencer par [project.md](project.md), puis [AGENTS.md](AGENTS.md) et [la roadmap](docs/24-roadmap.md). Les documents numérotés constituent les spécifications de référence.
+
+## Démarrage
+Prérequis : Node 22 (`.nvmrc`), pnpm 10, Go 1.24, Docker.
+
+```
+make install   # dépendances verrouillées
+make check     # lint, types, tests unitaires + couverture, build
+make dev       # pile Compose de développement (Mailpit inclus)
+```
+
+`test-integration`, `test-e2e`, `test-restore` échouent volontairement tant que ces suites n'existent pas (lots 2 à 8). Les schémas OpenAPI et Prisma restent à produire.
 
 Ne jamais intégrer de véritables coordonnées, identifiants, clés ou données clients au dépôt. Utiliser des exemples fictifs. L'exploitation réelle exige une qualification de sécurité, un test de restauration et une vérification des emails.

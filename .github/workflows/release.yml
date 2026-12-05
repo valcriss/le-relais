@@ -1,0 +1,38 @@
+# Publication manuelle d'images versionnées vers GHCR. Aucun déploiement automatique.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version SemVer (ex. 0.1.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build et push (backend, frontend, agent)
+        run: |
+          set -eu
+          v='${{ inputs.version }}'
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/le-relais"
+          for c in backend frontend agent; do
+            docker build -f infrastructure/docker/$c.Dockerfile --build-arg VERSION="$v" -t "$repo-$c:$v" .
+            docker push "$repo-$c:$v"
+          done

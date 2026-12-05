@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.angular
+pnpm-lock.yaml
+CHANGELOG.md
+apps/agent
+docs
+*.md

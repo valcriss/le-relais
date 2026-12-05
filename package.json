@@ -1,0 +1,29 @@
+{
+  "name": "le-relais",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Le Relais — continuité numérique et opérationnelle (monorepo).",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.23.0 <23"
+  },
+  "scripts": {
+    "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "build": "pnpm run build:packages && pnpm --filter \"./apps/*\" run build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm run build:packages && pnpm --filter \"./apps/*\" run typecheck",
+    "test": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test",
+    "test:coverage": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test:coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
