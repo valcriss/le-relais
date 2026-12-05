@@ -35,6 +35,10 @@ services:
       # Documents internes chiffrés (volume relais-files, à inclure dans les sauvegardes avec la base).
       RELAIS_STORAGE_DIR: /var/lib/relais/files
       RELAIS_MAX_UPLOAD_MB: ${RELAIS_MAX_UPLOAD_MB:-100}
+      # Continuité : transport SMTP explicite (aucun repli) et période du scheduler du worker (5 à 3600 s).
+      RELAIS_SMTP_URL: ${RELAIS_SMTP_URL:-}
+      RELAIS_MAIL_FROM: ${RELAIS_MAIL_FROM:-Le Relais <relais@localhost>}
+      RELAIS_SCHEDULER_INTERVAL_SECONDS: ${RELAIS_SCHEDULER_INTERVAL_SECONDS:-300}
     secrets: [database_url, master_key, setup_token]
     volumes: [relais-files:/var/lib/relais/files]
     depends_on:

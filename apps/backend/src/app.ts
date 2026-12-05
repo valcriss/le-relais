@@ -39,6 +39,15 @@ import { GrantService } from './modules/folders/application/grant.service.js';
 import { ProcedureService } from './modules/folders/application/procedure.service.js';
 import { FileStore } from './modules/folders/infrastructure/file-store.js';
 import { registerFolderRoutes } from './modules/folders/presentation/routes.js';
+import { composeContinuity } from './modules/continuity/compose.js';
+import { noReferents, type ReferentDirectory } from './modules/continuity/application/ports.js';
+import type { TxtResolver } from './modules/continuity/application/notification.service.js';
+import {
+  type Courier,
+  disabledCourier,
+  smtpCourier,
+} from './modules/continuity/infrastructure/courier.js';
+import { registerContinuityRoutes } from './modules/continuity/presentation/routes.js';
 import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
 
 export interface AppDeps {
@@ -49,6 +58,12 @@ export interface AppDeps {
   hasher?: PasswordHasher;
   /** Transport e-mail ; par défaut SMTP explicite (RELAIS_SMTP_URL) ou désactivé. Jamais de repli réel. */
   mailer?: Mailer;
+  /** Transport des e-mails de continuité (HTML, destinataire unique) ; par défaut SMTP explicite ou désactivé. */
+  courier?: Courier;
+  /** Adresses des personnes de confiance (lot 5) ; par défaut aucune. */
+  referents?: ReferentDirectory;
+  /** Résolveur DNS du diagnostic (injectable en test). */
+  resolver?: TxtResolver;
 }
 
 const CORRELATION = /^[A-Za-z0-9-]{8,64}$/;
@@ -181,6 +196,32 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     contacts: new ContactService(deps.db, access, audit),
     procedures: new ProcedureService(deps.db, access, audit),
     documents: new DocumentService(deps.db, access, audit, files, config.maxUploadBytes),
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const courier =
+    deps.courier ??
+    (config.smtpUrl ? smtpCourier(config.smtpUrl, config.mailFrom) : disabledCourier);
+  const continuity = composeContinuity({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    courier,
+    referents: deps.referents ?? noReferents,
+    audit,
+    publicUrl: origin,
+    smtpUrl: config.smtpUrl,
+    mailFrom: config.mailFrom,
+    log: app.log,
+    ...(deps.resolver ? { resolver: deps.resolver } : {}),
+  });
+  registerContinuityRoutes(app, {
+    continuity: continuity.continuity,
+    notifications: continuity.notifications,
+    templates: continuity.templates,
+    simulations: continuity.simulations,
+    publicRateLimit: config.authRateLimit,
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,

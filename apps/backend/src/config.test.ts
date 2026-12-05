@@ -29,6 +29,7 @@ describe('loadConfig', () => {
       mailFrom: 'Le Relais <securite@relais.invalid>',
       authRateLimit: 10,
       apiRateLimit: 300,
+      schedulerIntervalSeconds: 300,
       storageDir: '/var/lib/relais/files',
       maxUploadBytes: 100 * 1024 * 1024,
     });
@@ -138,6 +139,16 @@ describe('loadConfig', () => {
       'RELAIS_API_RATE_LIMIT',
     );
     expect(loadConfig({ ...base, RELAIS_API_RATE_LIMIT: '900' }).apiRateLimit).toBe(900);
+  });
+
+  it('configure la période du scheduler et refuse les valeurs hors bornes', () => {
+    expect(
+      loadConfig({ ...base, RELAIS_SCHEDULER_INTERVAL_SECONDS: '60' }).schedulerIntervalSeconds,
+    ).toBe(60);
+    for (const v of ['1', '4000', 'x'])
+      expect(() => loadConfig({ ...base, RELAIS_SCHEDULER_INTERVAL_SECONDS: v })).toThrow(
+        'RELAIS_SCHEDULER_INTERVAL_SECONDS',
+      );
   });
 
   it('accepte une limite de débit explicite', () => {

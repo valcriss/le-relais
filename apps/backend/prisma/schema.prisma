@@ -240,3 +240,147 @@ model Document {
 
   @@index([folderId])
 }
+
+// --- Lot 4 : continuité, notifications, simulations ---
+
+enum ContinuityState {
+  STANDBY
+  AWAITING_CONFIRMATION
+  REMINDER_1
+  REMINDER_2
+  CONTINUITY_ACTIVE
+}
+
+// Singleton (id = 1) : état RÉEL du plan. Jamais partagé avec une simulation.
+model ContinuitySettings {
+  id                   Int             @id @default(1)
+  armed                Boolean         @default(false)
+  nDays                Int             @default(30)
+  xDays                Int             @default(7)
+  sendHour             Int             @default(9)
+  timeZone             String          @default("Europe/Paris")
+  state                ContinuityState @default(STANDBY)
+  cycleId              String
+  lastConfirmationAt   DateTime
+  nextDueAt            DateTime?
+  maintenanceStartedAt DateTime?
+  schedulerBlocked     Boolean         @default(false)
+  testEveryDays        Int             @default(30)
+  lastDeliveryTestAt   DateTime?
+  lastSpamCheckAt      DateTime?
+  version              Int             @default(0)
+  updatedAt            DateTime        @updatedAt
+}
+
+model Activation {
+  id          String    @id @default(uuid(7))
+  cycleId     String
+  activatedAt DateTime
+  endedAt     DateTime?
+}
+
+// Jeton de confirmation : hash seul en base, lié à un cycle ; les jetons de simulation sont inutilisables en réel.
+model ConfirmationToken {
+  id           String    @id @default(uuid(7))
+  tokenHash    String    @unique
+  cycleId      String
+  outboxId     String?
+  simulationId String?
+  createdAt    DateTime  @default(now())
+  usedAt       DateTime?
+  revokedAt    DateTime?
+
+  @@index([cycleId])
+}
+
+model NotificationTemplate {
+  key       String   @id
+  subject   String
+  text      String
+  html      String
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+}
+
+enum OutboxStatus {
+  PENDING
+  SENDING
+  ACCEPTED
+  FAILED
+  DEAD
+  CANCELLED
+}
+
+// File persistante d'envois : un enregistrement par destinataire, clé d'idempotence unique.
+// Aucun secret : le jeton de confirmation est créé au moment de l'envoi, seul son hash est conservé.
+model Outbox {
+  id               String       @id @default(uuid(7))
+  idempotencyKey   String       @unique
+  templateKey      String
+  recipient        String
+  contactFirstName String?
+  step             Int?
+  cycleId          String?
+  simulationId     String?
+  isTest           Boolean      @default(false)
+  status           OutboxStatus @default(PENDING)
+  attempts         Int          @default(0)
+  nextAttemptAt    DateTime
+  lockedAt         DateTime?
+  lastError        String?
+  usedRecipient    String?
+  createdAt        DateTime     @default(now())
+  acceptedAt       DateTime?
+  testResult       String?
+  testResultAt     DateTime?
+
+  @@index([status, nextAttemptAt])
+  @@index([simulationId])
+}
+
+model TestAddress {
+  id          String    @id @default(uuid(7))
+  email       String    @unique
+  verifiedAt  DateTime?
+  codeHash    String?
+  codeExpires DateTime?
+  attempts    Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+enum SimulationStatus {
+  RUNNING
+  COMPLETED
+  CANCELLED
+}
+
+// Contexte de simulation : état, horloge et jetons propres, sans lien avec le plan réel (SIM-001, SIM-007).
+model Simulation {
+  id                 String            @id @default(uuid(7))
+  status             SimulationStatus  @default(RUNNING)
+  nDays              Int
+  xDays              Int
+  sendHour           Int
+  timeZone           String
+  virtualNow         DateTime
+  state              ContinuityState   @default(STANDBY)
+  cycleId            String
+  lastConfirmationAt DateTime
+  nextDueAt          DateTime?
+  allowlist          String[]
+  createdAt          DateTime          @default(now())
+  endedAt            DateTime?
+  events             SimulationEvent[]
+}
+
+model SimulationEvent {
+  id           String     @id @default(uuid(7))
+  simulationId String
+  virtualAt    DateTime
+  type         String
+  detail       String     @default("")
+  createdAt    DateTime   @default(now())
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId, createdAt])
+}

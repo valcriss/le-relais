@@ -12,6 +12,12 @@ import { TOTP_CONTEXT } from '../src/modules/identity/application/auth.service.j
 import type { Mailer, MailMessage } from '../src/modules/identity/infrastructure/mailer.js';
 import type { Clock } from '../src/shared/clock.js';
 import { Keyring } from '../src/shared/keyring.js';
+import { composeContinuity } from '../src/modules/continuity/compose.js';
+import { silentLogger } from '../src/modules/continuity/application/ports.js';
+import { AuditService } from '../src/modules/identity/application/audit.service.js';
+import type { Courier, Outgoing } from '../src/modules/continuity/infrastructure/courier.js';
+import type { ReferentDirectory } from '../src/modules/continuity/application/ports.js';
+import type { TxtResolver } from '../src/modules/continuity/application/notification.service.js';
 
 export const TEST_URL =
   process.env['TEST_DATABASE_URL'] ?? 'postgresql://postgres@127.0.0.1:55432/relais_test';
@@ -36,6 +42,7 @@ export const config: Config = {
   mailFrom: 'Le Relais <test@relais.invalid>',
   authRateLimit: 10,
   apiRateLimit: 300,
+  schedulerIntervalSeconds: 300,
   storageDir: join(tmpdir(), 'relais-test-files'),
   maxUploadBytes: 1024 * 1024,
 };
@@ -56,6 +63,9 @@ export class FakeClock implements Clock {
   advance(ms: number): void {
     this.t = new Date(this.t.getTime() + ms);
   }
+  set(d: Date): void {
+    this.t = new Date(d);
+  }
 }
 
 /** Transport de test : enregistre les messages en mémoire, ne joint jamais un destinataire réel. */
@@ -72,12 +82,61 @@ export class RecordingMailer implements Mailer {
   }
 }
 
+/** Courier de test : enregistre les messages, simule pannes et refus ; ne joint jamais un destinataire réel. */
+export class RecordingCourier implements Courier {
+  enabled = true;
+  readonly sent: Outgoing[] = [];
+  failNext = 0;
+  failFor = new Set<string>();
+  async deliver(m: Outgoing): Promise<void> {
+    if (this.failNext > 0) {
+      this.failNext -= 1;
+      throw new Error('smtp_down');
+    }
+    if (this.failFor.has(m.to)) throw new Error('smtp_rejected');
+    this.sent.push(m);
+  }
+}
+
+export class FakeReferents implements ReferentDirectory {
+  people: { email: string; firstName: string }[] = [];
+  revoked = 0;
+  async addresses() {
+    return this.people;
+  }
+  async revokeAll() {
+    this.revoked += 1;
+  }
+}
+
 export const db: Db = createDb(TEST_URL);
+
+/** Services de continuité câblés sur la base de test (tick, remise) pour piloter le scheduler sans HTTP. */
+export function makeContinuity(
+  clock: Clock,
+  courier: Courier,
+  referents: ReferentDirectory = new FakeReferents(),
+  resolver?: TxtResolver,
+) {
+  return composeContinuity({
+    db,
+    clock,
+    keyring,
+    courier,
+    referents,
+    audit: new AuditService(db, clock),
+    publicUrl: ORIGIN,
+    smtpUrl: undefined,
+    mailFrom: config.mailFrom,
+    log: silentLogger,
+    ...(resolver ? { resolver } : {}),
+  });
+}
 
 export async function resetDb(): Promise<void> {
   // TRUNCATE ne déclenche pas le verrou d'ajout seul de l'audit (réservé à la remise à zéro des tests).
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation" CASCADE',
   );
 }
 
@@ -85,6 +144,7 @@ export async function makeApp(
   clock = new FakeClock(),
   overrides: Partial<Config> = {},
   mailer: Mailer = new RecordingMailer(),
+  extra: { courier?: Courier; referents?: ReferentDirectory; resolver?: TxtResolver } = {},
 ): Promise<{ app: FastifyInstance; clock: FakeClock }> {
   const app = await buildApp(
     { ...config, ...overrides },
@@ -95,6 +155,7 @@ export async function makeApp(
       clock,
       hasher: fastHasher,
       mailer,
+      ...extra,
     },
   );
   return { app, clock };

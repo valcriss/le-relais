@@ -61,3 +61,19 @@ Préfixe /api/v1, session administrateur complète requise partout (refus par d�
 | GET/POST /folders/{id}/procedures ; PATCH/DELETE /procedures/{id} | procédures Markdown |
 | GET/POST /folders/{id}/documents ; PATCH/DELETE /documents/{id} | documents internes ; dépôt en flux `application/octet-stream` (nom dans `X-File-Name`, limite `RELAIS_MAX_UPLOAD_MB`) |
 | GET /documents/{id}/content?inline=0\|1 | contenu déchiffré à la volée, Range supporté (416 si invalide) ; aperçu en ligne limité aux types sûrs, CSP `default-src 'none'`, `nosniff` |
+
+## Routes implémentées (lot 4)
+Préfixe /api/v1, session administrateur complète requise (401 sinon), sauf les deux confirmations publiques. « réauth » : réauthentification récente exigée.
+
+| Route | Rôle |
+|---|---|
+| POST /confirmation ; POST /simulation-confirmation | confirmation par jeton (corps `{token}`, publiques, débit limité) ; un jeton de l'autre contexte est refusé |
+| GET /continuity | état du plan, échéances, incidents |
+| PUT /continuity/settings ; POST /continuity/arm, /disarm, /takeover | réglages N/X/heure/fuseau/fréquence des tests ; armement ; reprise de contrôle (réauth) |
+| POST /continuity/confirm | confirmation manuelle (409 `continuity_active` après activation) |
+| POST /continuity/maintenance/start, /maintenance/end ; POST /continuity/scheduler/unblock | maintenance (échéances décalées) ; déblocage du scheduler (réauth) |
+| GET /notifications/templates ; PUT/DELETE /notifications/templates/{key} ; POST …/{key}/preview | modèles (PUT/DELETE : réauth) ; aperçu avec valeurs fictives |
+| GET/POST /notifications/test-addresses ; POST …/{id}/verify ; DELETE …/{id} | adresses de test (code à 6 chiffres) |
+| POST /notifications/tests ; GET /notifications/deliveries?scope=real\|test ; POST …/{id}/result, /{id}/retry | tests de délivrabilité, historique, constat manuel, nouvelle tentative |
+| GET /notifications/diagnostics | SMTP, SPF, DMARC (DKIM non vérifiable par DNS) |
+| GET/POST /simulations ; GET /simulations/{id} ; POST …/{id}/advance, /confirm, /cancel | simulations isolées (409 `no_test_address`, `allowlist_overlaps_real`, `too_many_simulations`) |

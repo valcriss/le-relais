@@ -34,6 +34,12 @@ export default defineConfig({
         'src/modules/folders/application/access.service.ts': { lines: 100, branches: 100 },
         'src/modules/folders/application/grant.service.ts': { lines: 100, branches: 100 },
         'src/modules/folders/application/folder.service.ts': { lines: 100, branches: 100 },
+        // Continuité/échéances, isolation des simulations et livraison : modules critiques.
+        'src/modules/continuity/domain/cycle.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/domain/recipients.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/continuity.service.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/simulation.service.ts': { lines: 100, branches: 100 },
+        'src/modules/continuity/application/delivery.service.ts': { lines: 100, branches: 100 },
       },
     },
   },

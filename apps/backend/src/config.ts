@@ -20,6 +20,8 @@ export interface Config {
   authRateLimit: number;
   /** Requêtes API par minute et par adresse (toutes routes) ; 300 par défaut. */
   apiRateLimit: number;
+  /** Période du scheduler de continuité (worker), en secondes ; 300 par défaut. */
+  schedulerIntervalSeconds: number;
   /** Répertoire des documents internes chiffrés (volume dédié, hors webroot). */
   storageDir: string;
   /** Taille maximale d'un document déposé, en octets. */
@@ -64,6 +66,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!Number.isInteger(apiRateLimit) || apiRateLimit < 1) {
     throw new Error('RELAIS_API_RATE_LIMIT invalide');
   }
+  const schedulerIntervalSeconds = Number(env['RELAIS_SCHEDULER_INTERVAL_SECONDS'] ?? '300');
+  if (
+    !Number.isInteger(schedulerIntervalSeconds) ||
+    schedulerIntervalSeconds < 5 ||
+    schedulerIntervalSeconds > 3600
+  ) {
+    throw new Error('RELAIS_SCHEDULER_INTERVAL_SECONDS invalide');
+  }
   const maxUploadMb = Number(env['RELAIS_MAX_UPLOAD_MB'] ?? '100');
   if (!Number.isInteger(maxUploadMb) || maxUploadMb < 1 || maxUploadMb > 10_240) {
     throw new Error('RELAIS_MAX_UPLOAD_MB invalide');
@@ -89,6 +99,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     mailFrom: env['RELAIS_MAIL_FROM'] ?? 'Le Relais <securite@relais.invalid>',
     authRateLimit,
     apiRateLimit,
+    schedulerIntervalSeconds,
     storageDir: env['RELAIS_STORAGE_DIR'] || '/var/lib/relais/files',
     maxUploadBytes: maxUploadMb * 1024 * 1024,
   };

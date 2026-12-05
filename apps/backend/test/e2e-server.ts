@@ -58,6 +58,7 @@ const config: Config = {
   authRateLimit: 1000,
   // Les parcours E2E enchaînent des centaines de requêtes depuis une seule adresse.
   apiRateLimit: 100_000,
+  schedulerIntervalSeconds: 300,
   storageDir: join(tmpdir(), 'relais-e2e-files'),
   maxUploadBytes: 5 * 1024 * 1024,
 };
@@ -71,7 +72,7 @@ const app = await buildApp(config, {
 
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation" CASCADE',
   );
   clock.offsetMs = 0;
   return { ok: true };

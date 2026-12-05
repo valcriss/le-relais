@@ -21,3 +21,5 @@ Admin réauthentifié désactive, révoque sessions, liens de partage et nouveau
 
 ## Acceptation
 Tester chaque frontière temporelle, confirmation simultanée à l'activation, redémarrage, erreur SMTP, changement d'heure, maintenance, relances non doublées, activation automatique et révocation. Aucune action Docker n'est déclenchée par l'activation elle-même.
+
+> Implémentation (lot 4) : voir [ADR 0017](adr/0017-continuite-notifications-simulation.md) et les routes de `docs/20-api.md`.

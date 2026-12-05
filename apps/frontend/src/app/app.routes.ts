@@ -16,6 +16,9 @@ const ADMIN_NAV: NavItem[] = [
 const ADMIN_REAL_NAV: NavItem[] = [
   { label: 'Dossiers', link: '/dossiers', icon: 'folder' },
   { label: 'Contacts', link: '/contacts', icon: 'users' },
+  { label: 'Continuité', link: '/continuite', icon: 'clock' },
+  { label: 'Notifications', link: '/notifications', icon: 'mail' },
+  { label: 'Simulations', link: '/simulations', icon: 'refresh-cw' },
   { label: 'Sécurité', link: '/securite', icon: 'shield-check' },
   { label: 'Déconnexion', link: '/deconnexion', icon: 'log-out' },
 ];
@@ -46,6 +49,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login.page').then((m) => m.LoginPage),
   },
   { path: 'deconnexion', canActivate: [logoutGuard], children: [] },
+  // Confirmations par lien personnel : publiques (le jeton, dans le fragment, fait foi côté serveur).
+  {
+    path: 'confirmation',
+    title: 'Confirmation — Le Relais',
+    loadComponent: () =>
+      import('./features/continuity/confirmation.page').then((m) => m.ConfirmationPage),
+  },
+  {
+    path: 'simulation/confirmation',
+    title: 'Simulation — Le Relais',
+    data: { simulation: true },
+    loadComponent: () =>
+      import('./features/continuity/confirmation.page').then((m) => m.ConfirmationPage),
+  },
   {
     path: '',
     component: AppShellComponent,
@@ -66,6 +83,24 @@ export const routes: Routes = [
         path: 'contacts',
         title: 'Contacts — Le Relais',
         loadComponent: () => import('./features/folders/contacts.page').then((m) => m.ContactsPage),
+      },
+      {
+        path: 'continuite',
+        title: 'Continuité — Le Relais',
+        loadComponent: () =>
+          import('./features/continuity/continuity.page').then((m) => m.ContinuityPage),
+      },
+      {
+        path: 'notifications',
+        title: 'Notifications — Le Relais',
+        loadComponent: () =>
+          import('./features/continuity/notifications.page').then((m) => m.NotificationsPage),
+      },
+      {
+        path: 'simulations',
+        title: 'Simulations — Le Relais',
+        loadComponent: () =>
+          import('./features/continuity/simulations.page').then((m) => m.SimulationsPage),
       },
       {
         path: 'securite',
