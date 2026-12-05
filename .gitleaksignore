@@ -1,0 +1,2 @@
+# Faux positif : jeton d'enrôlement SYNTHÉTIQUE d'un test unitaire (aucun secret réel).
+b776a1a41e842c805119621f167935a2af9e7947:apps/frontend/src/app/features/agents/agents.page.spec.ts:generic-api-key:11

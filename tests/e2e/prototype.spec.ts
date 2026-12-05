@@ -10,7 +10,6 @@ const SCREENS = [
   ['galerie', '/prototype/galerie'],
   ['editeur', '/prototype/editeur'],
   ['recettes', '/prototype/recettes'],
-  ['referent', '/referent/accueil'],
   ['administration', '/prototype/administration'],
 ] as const;
 
