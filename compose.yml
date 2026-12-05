@@ -22,20 +22,38 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend.Dockerfile
     image: ghcr.io/valcriss/le-relais-backend:${RELAIS_VERSION:-0.1.0}
-    environment:
+    environment: &backend-env
       RELAIS_VERSION: ${RELAIS_VERSION:-0.1.0}
       RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
+      RELAIS_PUBLIC_URL: ${RELAIS_PUBLIC_URL:-http://localhost:4200}
+      RELAIS_COOKIE_SECURE: ${RELAIS_COOKIE_SECURE:-true}
+      DATABASE_URL_FILE: /run/secrets/database_url
+      RELAIS_MASTER_KEY_FILE: /run/secrets/master_key
+      RELAIS_SETUP_TOKEN_FILE: /run/secrets/setup_token
+    secrets: [database_url, master_key, setup_token]
     depends_on:
       relais-postgres: { condition: service_healthy }
     networks: [internal, edge]
     restart: unless-stopped
 
+  # Migrations : à lancer à la main APRÈS sauvegarde (docker compose --profile tools run --rm relais-migrate).
+  relais-migrate:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: ${RELAIS_MIGRATE_DATABASE_URL:-}
+    depends_on:
+      relais-postgres: { condition: service_healthy }
+    networks: [internal]
+
   relais-worker:
     image: ghcr.io/valcriss/le-relais-backend:${RELAIS_VERSION:-0.1.0}
     command: ['node', 'dist/worker.js']
-    environment:
-      RELAIS_VERSION: ${RELAIS_VERSION:-0.1.0}
-      RELAIS_LOG_LEVEL: ${RELAIS_LOG_LEVEL:-info}
+    environment: *backend-env
+    secrets: [database_url, master_key, setup_token]
     healthcheck: { disable: true }
     depends_on:
       relais-postgres: { condition: service_healthy }
@@ -60,3 +78,9 @@ volumes:
 secrets:
   postgres_password:
     file: ${POSTGRES_PASSWORD_FILE:-./secrets/postgres_password}
+  database_url:
+    file: ./secrets/database_url
+  master_key:
+    file: ./secrets/master_key
+  setup_token:
+    file: ./secrets/setup_token

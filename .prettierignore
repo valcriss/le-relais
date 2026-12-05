@@ -7,3 +7,4 @@ CHANGELOG.md
 apps/agent
 docs
 *.md
+apps/backend/src/generated

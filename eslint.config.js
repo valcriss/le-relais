@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/.angular/**',
+      'apps/backend/src/generated/**',
       'apps/agent/**',
       'pnpm-lock.yaml',
     ],

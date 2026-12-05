@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Owner {
+  id               String         @id @default(uuid(7))
+  email            String         @unique
+  firstName        String
+  lastName         String
+  passwordHash     String
+  totpSecretEnc    String
+  totpConfirmedAt  DateTime?
+  totpLastStep     BigInt?
+  failedAttempts   Int            @default(0)
+  lockedUntil      DateTime?
+  setupComplete    Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  recoveryCodes    RecoveryCode[]
+  sessions         Session[]
+}
+
+model RecoveryCode {
+  id       String    @id @default(uuid(7))
+  ownerId  String
+  codeHash String    @unique
+  usedAt   DateTime?
+  owner    Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+enum SessionStage {
+  setup
+  mfa_pending
+  full
+}
+
+model Session {
+  id            String       @id @default(uuid(7))
+  tokenHash     String       @unique
+  csrfHash      String
+  ownerId       String
+  stage         SessionStage
+  createdAt     DateTime     @default(now())
+  lastSeenAt    DateTime
+  expiresAt     DateTime
+  reauthAt      DateTime?
+  revokedAt     DateTime?
+  userAgent     String?
+  owner         Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid(7))
+  at            DateTime @default(now())
+  actor         String
+  type          String
+  resource      String?
+  result        String
+  correlationId String
+  metadata      Json?
+
+  @@index([at])
+  @@index([type])
+}

@@ -14,3 +14,4 @@ secrets/*
 *.key
 apps/agent/bin/
 apps/agent/coverage.out
+apps/backend/src/generated/

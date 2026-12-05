@@ -2,14 +2,35 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts'],
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.int.test.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          include: ['src/**/*.int.test.ts'],
+          globalSetup: ['test/global-setup.ts'],
+          fileParallelism: false, // une seule base de test partagée, remise à zéro entre les tests
+          testTimeout: 20_000,
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/worker.ts'],
-      // Seuils globaux (AGENTS.md). Les modules critiques (auth/tokens, ACL, continuité,
-      // isolation simulation) devront déclarer leurs propres seuils à 100 % à leur création.
-      thresholds: { lines: 85, branches: 80 },
+      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/worker.ts', 'src/generated/**'],
+      // Seuils globaux (AGENTS.md) ; modules critiques (auth/tokens) à 100 %.
+      thresholds: {
+        lines: 85,
+        branches: 80,
+        'src/modules/identity/**': { lines: 100, branches: 100 },
+        'src/shared/keyring.ts': { lines: 100, branches: 100 },
+      },
     },
   },
 });

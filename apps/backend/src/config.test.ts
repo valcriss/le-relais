@@ -1,31 +1,81 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config.js';
 
+const base = {
+  RELAIS_PUBLIC_URL: 'https://relais.exemple.test',
+  DATABASE_URL: 'postgresql://u@h/db',
+  RELAIS_MASTER_KEY_FILE: '/run/secrets/master',
+  RELAIS_SETUP_TOKEN_FILE: '/run/secrets/setup',
+};
+
 describe('loadConfig', () => {
   it('applique les valeurs par défaut', () => {
-    expect(loadConfig({})).toEqual({
+    expect(loadConfig(base)).toEqual({
       host: '0.0.0.0',
       port: 3000,
       logLevel: 'info',
       version: '0.0.0-dev',
+      databaseUrl: base.DATABASE_URL,
+      publicUrl: base.RELAIS_PUBLIC_URL,
+      cookieSecure: true,
+      masterKeyFile: base.RELAIS_MASTER_KEY_FILE,
+      setupTokenFile: base.RELAIS_SETUP_TOKEN_FILE,
     });
   });
 
   it("lit l'environnement", () => {
     const c = loadConfig({
+      ...base,
       PORT: '8080',
       HOST: '127.0.0.1',
       RELAIS_LOG_LEVEL: 'debug',
       RELAIS_VERSION: '1.2.3',
+      RELAIS_COOKIE_SECURE: 'false',
     });
-    expect(c).toEqual({ host: '127.0.0.1', port: 8080, logLevel: 'debug', version: '1.2.3' });
+    expect(c).toMatchObject({
+      host: '127.0.0.1',
+      port: 8080,
+      logLevel: 'debug',
+      version: '1.2.3',
+      cookieSecure: false,
+    });
   });
 
   it.each(['0', '70000', 'abc', '1.5'])('rejette un PORT invalide (%s)', (port) => {
-    expect(() => loadConfig({ PORT: port })).toThrow('PORT invalide');
+    expect(() => loadConfig({ ...base, PORT: port })).toThrow('PORT invalide');
   });
 
   it('rejette un niveau de log inconnu', () => {
-    expect(() => loadConfig({ RELAIS_LOG_LEVEL: 'verbeux' })).toThrow('RELAIS_LOG_LEVEL invalide');
+    expect(() => loadConfig({ ...base, RELAIS_LOG_LEVEL: 'verbeux' })).toThrow(
+      'RELAIS_LOG_LEVEL invalide',
+    );
+  });
+
+  it.each([
+    'RELAIS_PUBLIC_URL',
+    'DATABASE_URL',
+    'RELAIS_MASTER_KEY_FILE',
+    'RELAIS_SETUP_TOKEN_FILE',
+  ])('exige %s', (name) => {
+    expect(() => loadConfig({ ...base, [name]: '' })).toThrow(`${name} est requis`);
+  });
+
+  it("lit l'URL de base de données depuis un fichier secret", () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'relais-cfg-')), 'db');
+    writeFileSync(file, 'postgresql://relais:mdp@db/relais\n');
+    const rest: Record<string, string> = { ...base };
+    delete rest['DATABASE_URL'];
+    expect(loadConfig({ ...rest, DATABASE_URL_FILE: file }).databaseUrl).toBe(
+      'postgresql://relais:mdp@db/relais',
+    );
+  });
+
+  it('rejette une URL publique invalide', () => {
+    expect(() => loadConfig({ ...base, RELAIS_PUBLIC_URL: 'pas une url' })).toThrow(
+      'RELAIS_PUBLIC_URL invalide',
+    );
   });
 });

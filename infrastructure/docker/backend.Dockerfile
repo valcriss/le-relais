@@ -13,6 +13,11 @@ RUN pnpm --filter @relais/contracts run build \
  && pnpm --filter @relais/backend run build \
  && pnpm --filter @relais/backend deploy --prod --legacy /out
 
+# Cible ponctuelle d'exploitation : migrations (nécessite la CLI Prisma, absente de l'image finale).
+FROM build AS migrate
+WORKDIR /repo/apps/backend
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
 FROM node:22.23.5-alpine
 ENV NODE_ENV=production
 WORKDIR /app

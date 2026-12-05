@@ -15,4 +15,4 @@ services:
     networks: [isolated]
     ports: ['127.0.0.1:58025:8025']
 networks:
-  isolated: { internal: true }
+  isolated: {} # ports publiés sur 127.0.0.1 uniquement ; aucune donnée réelle

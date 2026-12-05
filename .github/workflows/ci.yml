@@ -16,6 +16,18 @@ jobs:
   ts:
     name: TypeScript (lint, types, tests, build)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6-alpine
+        env:
+          POSTGRES_DB: relais_test
+          POSTGRES_USER: relais_test
+          POSTGRES_PASSWORD: test-uniquement
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U relais_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://relais_test:test-uniquement@localhost:5432/relais_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

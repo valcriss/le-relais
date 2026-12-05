@@ -8,8 +8,12 @@ help: ## Liste les commandes
 install: ## Installe les dépendances (versions verrouillées)
 	pnpm install --frozen-lockfile
 
-secrets: ## Génère les secrets locaux de développement
-	@test -f secrets/postgres_password || (umask 077; head -c 32 /dev/urandom | base64 | tr -d '\n' > secrets/postgres_password)
+secrets: ## Génère les secrets locaux de développement (jamais committés)
+	@umask 077; mkdir -p secrets; \
+	test -f secrets/postgres_password || openssl rand -hex 24 | tr -d '\n' > secrets/postgres_password; \
+	test -f secrets/database_url || printf 'postgresql://relais:%s@relais-postgres:5432/relais' "$$(cat secrets/postgres_password)" > secrets/database_url; \
+	test -f secrets/master_key || openssl rand -base64 32 | tr -d '\n' > secrets/master_key; \
+	test -f secrets/setup_token || openssl rand -hex 24 | tr -d '\n' > secrets/setup_token
 
 dev: secrets ## Démarre la pile de développement (Compose + Mailpit)
 	$(COMPOSE) up --build -d
@@ -21,8 +25,9 @@ test-unit: ## Tests unitaires avec seuils de couverture (TS puis Go)
 	pnpm run test:coverage
 	cd apps/agent && go test -cover ./...
 
-test-integration: ## Tests d'intégration API/DB/agent (lot 2+)
-	@echo "Non implémenté : aucune suite d'intégration n'existe encore (lot 2+)." >&2; exit 1
+
+test-integration: ## Intégration API/DB (PostgreSQL de test : docker compose -f compose.test.yml up -d)
+	pnpm --filter @relais/backend exec vitest run --project integration
 
 test-e2e: ## Tests E2E Playwright du prototype (PLAYWRIGHT_CHROMIUM_PATH pour un navigateur préinstallé)
 	pnpm run test:e2e

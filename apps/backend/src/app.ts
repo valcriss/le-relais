@@ -1,18 +1,128 @@
+import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import type { Config } from './config.js';
+import type { Db } from './db.js';
+import { AppError } from './shared/errors.js';
+import { type Clock, systemClock } from './shared/clock.js';
+import type { Keyring } from './shared/keyring.js';
 import { registerHealthRoutes } from './modules/health/presentation/routes.js';
+import { AuditService } from './modules/identity/application/audit.service.js';
+import { AuthService } from './modules/identity/application/auth.service.js';
+import { SessionService } from './modules/identity/application/session.service.js';
+import { SetupService } from './modules/identity/application/setup.service.js';
+import {
+  type PasswordHasher,
+  argon2Hasher,
+} from './modules/identity/infrastructure/password-hasher.js';
+import {
+  SESSION_COOKIE_PLAIN,
+  SESSION_COOKIE_SECURE,
+} from './modules/identity/presentation/guards.js';
+import { registerIdentityRoutes } from './modules/identity/presentation/routes.js';
+
+export interface AppDeps {
+  db: Db;
+  keyring: Keyring;
+  setupToken: string;
+  clock?: Clock;
+  hasher?: PasswordHasher;
+}
+
+const CORRELATION = /^[A-Za-z0-9-]{8,64}$/;
 
 /** Construit l'application Fastify (sans écouter) pour permettre les tests par injection. */
-export async function buildApp(config: Config): Promise<FastifyInstance> {
+export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyInstance> {
+  const clock = deps.clock ?? systemClock;
+  const hasher = deps.hasher ?? argon2Hasher;
   const app = Fastify({
     logger: {
       level: config.logLevel,
       // Aucun secret, cookie ni jeton dans les journaux.
-      redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+      redact: [
+        'req.headers.authorization',
+        'req.headers.cookie',
+        'res.headers["set-cookie"]',
+        'req.headers["x-csrf-token"]',
+      ],
     },
+    genReqId: (req) => {
+      const h = req.headers['x-correlation-id'];
+      return typeof h === 'string' && CORRELATION.test(h) ? h : randomUUID();
+    },
+    requestIdHeader: false,
+    // Les champs inconnus doivent être REFUSÉS (additionalProperties: false), pas supprimés en silence.
+    ajv: { customOptions: { removeAdditional: false, coerceTypes: false, useDefaults: false } },
   });
+  // API JSON uniquement : text/plain et formulaires (requêtes « simples » inter-origines) sont refusés en 415.
+  app.removeContentTypeParser(['text/plain']);
+
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('x-correlation-id', req.id);
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    const correlationId = req.id;
+    if (err instanceof AppError) {
+      return reply.code(err.status).send({ code: err.code, message: err.message, correlationId });
+    }
+    const e = err as { validation?: unknown; statusCode?: number };
+    if (e.validation) {
+      return reply
+        .code(422)
+        .send({ code: 'validation_error', message: 'Requête invalide.', correlationId });
+    }
+    if (e.statusCode === 429) {
+      return reply.code(429).send({
+        code: 'too_many_attempts',
+        message: 'Trop de requêtes, réessayez plus tard.',
+        correlationId,
+      });
+    }
+    if (e.statusCode && e.statusCode >= 400 && e.statusCode < 500) {
+      return reply
+        .code(e.statusCode)
+        .send({ code: 'bad_request', message: 'Requête invalide.', correlationId });
+    }
+    req.log.error({ err }, 'erreur interne');
+    return reply
+      .code(500)
+      .send({ code: 'internal_error', message: 'Erreur interne.', correlationId });
+  });
+  app.setNotFoundHandler((req, reply) =>
+    reply
+      .code(404)
+      .send({ code: 'not_found', message: 'Ressource introuvable.', correlationId: req.id }),
+  );
+
   await app.register(helmet);
+  await app.register(cookie);
+  await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute' });
   registerHealthRoutes(app, config);
+
+  const sessions = new SessionService(deps.db, deps.keyring, clock);
+  const audit = new AuditService(deps.db, clock);
+  const auth = new AuthService(deps.db, deps.keyring, clock, hasher, sessions, audit);
+  const setup = new SetupService(
+    deps.db,
+    deps.keyring,
+    clock,
+    hasher,
+    sessions,
+    audit,
+    deps.setupToken,
+    auth,
+  );
+  registerIdentityRoutes(app, {
+    auth,
+    setup,
+    audit,
+    sessions,
+    cookieSecure: config.cookieSecure,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: new URL(config.publicUrl).origin,
+  });
   return app;
 }
