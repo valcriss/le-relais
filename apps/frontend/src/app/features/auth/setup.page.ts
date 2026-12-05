@@ -192,7 +192,7 @@ export class SetupPage implements OnInit {
       const { csrfToken } = await this.api.setupComplete();
       this.codes.set([]);
       this.store.set('full', csrfToken);
-      await this.router.navigateByUrl('/securite');
+      await this.router.navigateByUrl('/dossiers');
     });
   }
 }

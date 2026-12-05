@@ -36,6 +36,9 @@ import {
   LucideHouse,
   LucideCircleHelp,
   LucideFileText,
+  LucidePlus,
+  LucideTrash2,
+  LucideUpload,
   type LucideIcon,
 } from '@lucide/angular';
 
@@ -76,9 +79,14 @@ const ICONS = {
   house: LucideHouse,
   help: LucideCircleHelp,
   'file-text': LucideFileText,
+  plus: LucidePlus,
+  trash: LucideTrash2,
+  upload: LucideUpload,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
+
+export const isIconName = (name: string): name is IconName => Object.hasOwn(ICONS, name);
 
 /** Icône décorative (aria-hidden) : toujours accompagnée d'un libellé texte. */
 @Component({

@@ -86,7 +86,7 @@ export const TEMPLATES: readonly TemplateSpec[] = [
     id: 'application',
     label: 'Application',
     description: 'Application ou site : adresse, technologie, ressources à protéger.',
-    icon: 'layers',
+    icon: 'container',
     fields: [
       { key: 'url', label: 'Adresse (URL)', type: 'url' },
       { key: 'technology', label: 'Technologie', type: 'text' },
@@ -104,7 +104,7 @@ export const TEMPLATES: readonly TemplateSpec[] = [
     id: 'media',
     label: 'Photos et vidéos',
     description: 'Photos et vidéos conservées avec leurs originaux.',
-    icon: 'image',
+    icon: 'images',
     fields: [],
   },
   {
@@ -134,7 +134,7 @@ export const TEMPLATES: readonly TemplateSpec[] = [
     id: 'account',
     label: 'Compte numérique',
     description: 'Compte chez un fournisseur : référence Bitwarden, fermeture ou transfert manuel.',
-    icon: 'user',
+    icon: 'key-round',
     fields: [
       { key: 'provider', label: 'Fournisseur', type: 'text' },
       {

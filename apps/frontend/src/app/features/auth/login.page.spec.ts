@@ -82,7 +82,7 @@ describe('LoginPage', () => {
     await c.submitTotp(new Event('submit'));
     expect(store.status()).toBe('full');
     expect(store.csrf()).toBe('full');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
   });
 
   it('code de secours : validation puis connexion', async () => {
@@ -100,7 +100,7 @@ describe('LoginPage', () => {
     c.recovery.setValue('AAAA-AAAA-AAAA-AAAA');
     await c.submitRecovery(new Event('submit'));
     expect(api.recovery).toHaveBeenCalledWith('AAAA-AAAA-AAAA-AAAA');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
     c.showTotp();
     expect(c.stage()).toBe('totp');
   });
@@ -116,7 +116,7 @@ describe('LoginPage', () => {
     await c.submitCredentials(new Event('submit'));
     await c.usePasskey();
     expect(api.passkeyVerify).toHaveBeenCalledWith({ id: 'assertion' });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
   });
 
   it('Passkey annulée : message lisible, reste sur le second facteur', async () => {
@@ -216,7 +216,7 @@ describe('LoginPage (rendu et saisie réels)', () => {
     await submit(f);
     expect(el.querySelector('[role="alert"]')?.textContent).toContain('6 chiffres');
     await click(f, /Utiliser une Passkey/);
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
 
     await click(f, /code de secours/);
     expect(el.querySelector('h1')?.textContent).toContain('Code de secours');

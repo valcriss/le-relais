@@ -129,15 +129,15 @@ test('installation complète : compte, TOTP, Passkey, codes de récupération, f
   await page.getByLabel('J’ai conservé ces codes en lieu sûr.').check();
   await finish.click();
 
-  await expect(page).toHaveURL(/\/securite$/);
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dossiers$/);
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
   const s = await state(request);
   expect(s).toMatchObject({ owners: 1, completeOwners: 1, passkeys: 1, recoveryCodes: 10 });
 });
 
 test('après succès : l’assistant est définitivement fermé (page, API, redémarrage du navigateur)', async () => {
   await page.goto('/installation');
-  await expect(page).toHaveURL(/\/connexion$|\/securite$/);
+  await expect(page).toHaveURL(/\/connexion$|\/dossiers$/);
   // API directe : 404 même avec le bon jeton.
   const direct = await request.post(`${BACKEND}/api/v1/setup/start`, {
     data: {
@@ -164,7 +164,7 @@ test('connexion : mot de passe erroné, puis TOTP erroné, puis succès avec not
   expect(await axeViolations(page)).toEqual([]);
   await page.getByLabel('Code TOTP à 6 chiffres').fill(await freshTotp(request, secret));
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 
   // Notification de nouvelle connexion : reçue par Mailpit (et par lui seul), sans secret.
   await expect.poll(async () => (await mails(request)).length).toBeGreaterThan(0);
@@ -192,7 +192,7 @@ test('connexion par Passkey avec vérification utilisateur ; refus si la vérifi
     isUserVerified: true,
   });
   await page.getByRole('button', { name: 'Utiliser une Passkey' }).click();
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 });
 
 test('code de secours : accepté une fois, refusé à la seconde utilisation', async () => {
@@ -201,7 +201,7 @@ test('code de secours : accepté une fois, refusé à la seconde utilisation', a
   await page.getByRole('button', { name: 'Utiliser un code de secours' }).click();
   await page.getByRole('textbox', { name: 'Code de secours' }).fill(codes[0]!.toLowerCase());
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
   await expect(page.getByText('9 sur 10 restants')).toBeVisible();
 
   await logout(page);
@@ -217,7 +217,7 @@ async function loginWithTotpFromRecovery() {
   await page.getByRole('button', { name: 'Retour au code TOTP' }).click();
   await page.getByLabel('Code TOTP à 6 chiffres').fill(await freshTotp(request, secret));
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 }
 
 test('accès direct à l’API sans session : refus par défaut sur toutes les routes protégées', async () => {
@@ -283,7 +283,7 @@ async function loginWithTotpOn(p: Page) {
   await passwordStep(p);
   await p.getByLabel('Code TOTP à 6 chiffres').fill(await freshTotp(request, secret));
   await p.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(p.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(p.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 }
 
 test('Passkeys : ajout d’une seconde, suppression ; la dernière reste protégée', async () => {
@@ -338,7 +338,7 @@ test('codes de secours : régénération après réauthentification, anciens cod
   await expect(page.getByRole('alert')).toContainText('invalides');
   await page.getByRole('textbox', { name: 'Code de secours' }).fill(fresh[0]!);
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 });
 
 test('verrouillage d’urgence : coupe les autres sessions, conserve la courante, se lève', async ({
@@ -380,7 +380,7 @@ test('l’ensemble du parcours de connexion se fait au clavier', async () => {
   await page.keyboard.press('Tab');
   await page.keyboard.type(await freshTotp(request, secret));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Centre de sécurité' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dossiers', level: 1 })).toBeVisible();
 });
 
 // Concurrence : deux navigateurs lancent l'installation en même temps ; un seul propriétaire subsiste.
@@ -425,7 +425,7 @@ test('installations concurrentes : un seul propriétaire, l’assistant perdant 
   await winner.getByRole('button', { name: 'Générer les codes' }).click();
   await winner.getByLabel('J’ai conservé ces codes en lieu sûr.').check();
   await winner.getByRole('button', { name: 'Terminer l’installation' }).click();
-  await expect(winner).toHaveURL(/\/securite$/);
+  await expect(winner).toHaveURL(/\/dossiers$/);
   expect(await state(request)).toMatchObject({ owners: 1, completeOwners: 1 });
 
   // L'assistant perdant ne peut plus rien faire : l'installation est close.

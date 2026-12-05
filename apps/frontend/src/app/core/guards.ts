@@ -21,7 +21,7 @@ export const homeGuard: CanActivateFn = async () => {
   const api = inject(AuthApi);
   await session.refresh();
   const status = store.status();
-  if (status === 'full') return router.createUrlTree(['/securite']);
+  if (status === 'full') return router.createUrlTree(['/dossiers']);
   if (status === 'setup') return router.createUrlTree(['/installation']);
   return router.createUrlTree([(await isSetupClosed(api)) ? '/connexion' : '/installation']);
 };
@@ -48,7 +48,7 @@ export const anonymousGuard: CanActivateFn = async () => {
   const session = inject(SessionService);
   const store = inject(SessionStore);
   await session.refresh();
-  return store.authenticated() ? router.createUrlTree(['/securite']) : true;
+  return store.authenticated() ? router.createUrlTree(['/dossiers']) : true;
 };
 
 export const logoutGuard: CanActivateFn = async () => {

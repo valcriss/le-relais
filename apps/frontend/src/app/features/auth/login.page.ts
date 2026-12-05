@@ -92,7 +92,7 @@ export class LoginPage {
     this.store.set('full', csrfToken);
     this.totp.reset();
     this.recovery.reset();
-    await this.router.navigateByUrl('/securite');
+    await this.router.navigateByUrl('/dossiers');
   }
 
   protected submitCredentials(event: Event): Promise<void> {

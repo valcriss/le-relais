@@ -14,6 +14,8 @@ const ADMIN_NAV: NavItem[] = [
 ];
 
 const ADMIN_REAL_NAV: NavItem[] = [
+  { label: 'Dossiers', link: '/dossiers', icon: 'folder' },
+  { label: 'Contacts', link: '/contacts', icon: 'users' },
   { label: 'Sécurité', link: '/securite', icon: 'shield-check' },
   { label: 'Déconnexion', link: '/deconnexion', icon: 'log-out' },
 ];
@@ -50,6 +52,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { items: ADMIN_REAL_NAV },
     children: [
+      {
+        path: 'dossiers',
+        title: 'Dossiers — Le Relais',
+        loadComponent: () => import('./features/folders/folders.page').then((m) => m.FoldersPage),
+      },
+      {
+        path: 'dossiers/:id',
+        title: 'Dossier — Le Relais',
+        loadComponent: () => import('./features/folders/folder.page').then((m) => m.FolderPage),
+      },
+      {
+        path: 'contacts',
+        title: 'Contacts — Le Relais',
+        loadComponent: () => import('./features/folders/contacts.page').then((m) => m.ContactsPage),
+      },
       {
         path: 'securite',
         title: 'Centre de sécurité — Le Relais',

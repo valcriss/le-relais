@@ -1,0 +1,117 @@
+:host {
+  display: block;
+}
+h2 {
+  margin-top: var(--rl-space-6);
+}
+.row {
+  display: flex;
+  gap: var(--rl-space-3);
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.row mat-form-field {
+  flex: 1 1 14rem;
+  max-width: 28rem;
+}
+form {
+  display: grid;
+  gap: var(--rl-space-1);
+  max-width: 40rem;
+}
+fieldset {
+  border: 1px solid var(--rl-border);
+  border-radius: var(--rl-radius);
+  padding: var(--rl-space-3);
+  margin: 0 0 var(--rl-space-3);
+}
+legend {
+  padding: 0 var(--rl-space-2);
+  font-weight: 600;
+}
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree li {
+  border-bottom: 1px solid var(--rl-border);
+}
+.tree a {
+  display: flex;
+  align-items: center;
+  gap: var(--rl-space-2);
+  padding: var(--rl-space-2) var(--rl-space-3);
+  color: var(--rl-text);
+  text-decoration: none;
+}
+.tree a:hover {
+  background: var(--rl-hover);
+}
+.tree a:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--rl-focus);
+  outline-offset: -2px;
+}
+select,
+textarea {
+  font: inherit;
+  color: var(--rl-text);
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-border-strong);
+  border-radius: var(--rl-radius);
+  padding: var(--rl-space-2);
+  max-width: 100%;
+}
+textarea {
+  width: 100%;
+  font-family: var(--rl-font-mono);
+}
+.field {
+  display: grid;
+  gap: var(--rl-space-1);
+  margin-bottom: var(--rl-space-3);
+}
+.field label {
+  font-weight: 600;
+}
+.choices {
+  display: grid;
+  gap: var(--rl-space-2);
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--rl-space-3);
+}
+.choice {
+  display: flex;
+  gap: var(--rl-space-2);
+  align-items: flex-start;
+  padding: var(--rl-space-2);
+  border: 1px solid var(--rl-border);
+  border-radius: var(--rl-radius);
+}
+.choice:has(input:checked) {
+  border-color: var(--rl-primary);
+  background: var(--rl-primary-subtle);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rl-space-2);
+  margin: var(--rl-space-3) 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}

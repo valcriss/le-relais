@@ -134,7 +134,7 @@ describe('SetupPage', () => {
     expect(api.setupComplete).toHaveBeenCalled();
     expect(c.codes()).toEqual([]); // codes effacés de la mémoire après la fin
     expect(store.status()).toBe('full');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
     f.destroy();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr');
   });
@@ -286,6 +286,6 @@ describe('SetupPage (rendu et saisie réels)', () => {
     box.dispatchEvent(new Event('change'));
     await flush(f);
     await click(f, /Terminer/);
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/securite');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/dossiers');
   });
 });

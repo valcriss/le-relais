@@ -255,7 +255,7 @@ describe('gardes de route', () => {
 
   it('l’accueil oriente selon la session et l’état de l’installation', async () => {
     let t = setup({ status: 'full' });
-    expect(t.url(await t.run(homeGuard))).toBe('/securite');
+    expect(t.url(await t.run(homeGuard))).toBe('/dossiers');
     t = setup({ status: 'setup' });
     expect(t.url(await t.run(homeGuard))).toBe('/installation');
     TestBed.resetTestingModule();
@@ -290,9 +290,9 @@ describe('gardes de route', () => {
     expect(t.url(await t.run(setupOpenGuard))).toBe('/connexion');
   });
 
-  it('la page de connexion renvoie un utilisateur connecté vers le centre de sécurité', async () => {
+  it('la page de connexion renvoie un utilisateur connecté vers les dossiers', async () => {
     let t = setup({ status: 'full' });
-    expect(t.url(await t.run(anonymousGuard))).toBe('/securite');
+    expect(t.url(await t.run(anonymousGuard))).toBe('/dossiers');
     TestBed.resetTestingModule();
     t = setup({ status: 'anonymous' });
     expect(await t.run(anonymousGuard)).toBe(true);
