@@ -1,6 +1,6 @@
 # ADR 0012 — Mesure de couverture de l'agent Go
 
-Statut : proposé (à valider par le propriétaire).
+Statut : accepté (validé par le propriétaire le 5 décembre 2026).
 
 ## Contexte
 `go test -cover` mesure les statements, pas les branches ; l'exigence est lignes 85 % / branches 80 %, et 100 % sur la sécurité de l'agent.

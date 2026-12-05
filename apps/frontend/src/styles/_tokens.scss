@@ -1,0 +1,71 @@
+// Tokens du design system (docs/23). Seule source de couleurs : ne jamais coder de couleur ailleurs.
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --rl-primary: #0052cc;
+  --rl-primary-dark: #0747a6;
+  --rl-primary-subtle: #deebff;
+  --rl-on-primary: #ffffff;
+  --rl-text: #172b4d;
+  --rl-text-subtle: #44546f;
+  --rl-success: #216e4e;
+  --rl-success-subtle: #dcfff1;
+  --rl-warning: #a14c00;
+  --rl-warning-subtle: #fff7d6;
+  --rl-danger: #ae2e24;
+  --rl-danger-subtle: #ffeceb;
+  --rl-info: #0b5cc2;
+  --rl-info-subtle: #e9f2ff;
+  --rl-surface: #ffffff;
+  --rl-sidebar: #f7f8f9;
+  --rl-hover: #f1f2f4;
+  --rl-border: #dfe1e6;
+  --rl-border-strong: #7a869a;
+  --rl-focus: #1d7afc;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --rl-primary: #579dff;
+  --rl-primary-dark: #85b8ff;
+  --rl-primary-subtle: #1c2b41;
+  --rl-on-primary: #1d2125;
+  --rl-text: #b6c2cf;
+  --rl-text-subtle: #9fadbc;
+  --rl-success: #4bce97;
+  --rl-success-subtle: #1c3329;
+  --rl-warning: #e2b203;
+  --rl-warning-subtle: #3a2c00;
+  --rl-danger: #f87168;
+  --rl-danger-subtle: #42221f;
+  --rl-info: #579dff;
+  --rl-info-subtle: #1c2b41;
+  --rl-surface: #1d2125;
+  --rl-sidebar: #161a1d;
+  --rl-hover: #282e33;
+  --rl-border: #454f59;
+  --rl-border-strong: #8c9bab;
+  --rl-focus: #85b8ff;
+}
+
+:root {
+  --rl-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --rl-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --rl-text-base: 0.875rem; // 14px
+  --rl-text-doc: 0.9375rem; // 15px
+  --rl-text-small: 0.8125rem; // 13px
+  --rl-text-h1: 1.75rem; // 28px
+  --rl-text-h2: 1.25rem; // 20px
+  --rl-text-h3: 1rem; // 16px
+  --rl-leading: 1.6;
+  --rl-radius: 4px;
+  --rl-radius-lg: 6px;
+  --rl-space-1: 0.25rem;
+  --rl-space-2: 0.5rem;
+  --rl-space-3: 0.75rem;
+  --rl-space-4: 1rem;
+  --rl-space-6: 1.5rem;
+  --rl-space-8: 2rem;
+  --rl-sidebar-width: 15rem;
+  --rl-header-height: 3.5rem;
+}

@@ -15,10 +15,13 @@
     "format": "prettier --write .",
     "typecheck": "pnpm run build:packages && pnpm --filter \"./apps/*\" run typecheck",
     "test": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test",
-    "test:coverage": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test:coverage"
+    "test:coverage": "pnpm run build:packages && pnpm --filter \"./apps/*\" run test:coverage",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts --trace off"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "globals": "17.15.0",

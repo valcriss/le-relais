@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  &:focus {
+    left: var(--rl-space-2);
+    top: var(--rl-space-2);
+    z-index: 20;
+    background: var(--rl-surface);
+    padding: var(--rl-space-2);
+  }
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: var(--rl-header-height);
+  display: flex;
+  align-items: center;
+  gap: var(--rl-space-3);
+  padding: 0 var(--rl-space-4);
+  background: var(--rl-surface);
+  border-bottom: 1px solid var(--rl-border);
+}
+.audience {
+  padding-left: var(--rl-space-3);
+  border-left: 1px solid var(--rl-border);
+}
+.search {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--rl-space-2);
+  padding: 0 var(--rl-space-3);
+  height: 2rem;
+  border: 1px solid var(--rl-border-strong);
+  border-radius: var(--rl-radius);
+  color: var(--rl-text-subtle);
+  input {
+    border: 0;
+    background: transparent;
+    color: var(--rl-text);
+    font: inherit;
+    width: 14rem;
+    outline: none;
+  }
+  &:focus-within {
+    outline: 2px solid var(--rl-focus);
+  }
+}
+.burger {
+  display: none;
+}
+.body {
+  display: flex;
+  min-height: calc(100vh - var(--rl-header-height));
+}
+nav {
+  flex: none;
+  width: var(--rl-sidebar-width);
+  background: var(--rl-sidebar);
+  border-right: 1px solid var(--rl-border);
+  padding: var(--rl-space-3);
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--rl-space-3);
+    padding: var(--rl-space-2) var(--rl-space-3);
+    border-radius: var(--rl-radius);
+    color: var(--rl-text);
+    text-decoration: none;
+    &:hover {
+      background: var(--rl-hover);
+    }
+    &.active {
+      background: var(--rl-primary-subtle);
+      color: var(--rl-primary-dark);
+      font-weight: 600;
+    }
+  }
+}
+main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--rl-space-6) var(--rl-space-8);
+}
+
+@media (max-width: 56rem) {
+  .burger {
+    display: inline-flex;
+  }
+  .audience,
+  .search input {
+    display: none;
+  }
+  nav {
+    position: fixed;
+    top: var(--rl-header-height);
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    transform: translateX(-100%);
+    visibility: hidden;
+    &.open {
+      transform: none;
+      visibility: visible;
+    }
+  }
+  main {
+    padding: var(--rl-space-4);
+  }
+}

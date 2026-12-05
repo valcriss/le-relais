@@ -28,6 +28,7 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run test:coverage
       - run: pnpm run build
+      - run: pnpm --filter @relais/frontend run build-storybook
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -35,6 +36,28 @@ jobs:
           path: |
             apps/*/coverage
           if-no-files-found: ignore
+          retention-days: 14
+
+  e2e:
+    name: E2E Playwright (prototype, accessibilité, visuel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
           retention-days: 14
 
   agent:
@@ -80,7 +103,7 @@ jobs:
   images:
     name: Build des images (sans publication)
     runs-on: ubuntu-latest
-    needs: [ts, agent]
+    needs: [ts, agent, e2e]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f infrastructure/docker/backend.Dockerfile -t relais-backend:ci .

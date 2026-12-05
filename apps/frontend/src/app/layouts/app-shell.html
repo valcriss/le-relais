@@ -1,0 +1,43 @@
+<a class="skip" href="#contenu" (click)="skipToContent($event, contenu)">Aller au contenu</a>
+<header>
+  <button
+    mat-icon-button
+    class="burger"
+    type="button"
+    aria-label="Menu de navigation"
+    [attr.aria-expanded]="open()"
+    aria-controls="navigation"
+    (click)="open.set(!open())"
+  >
+    <rl-icon name="menu" [size]="20" />
+  </button>
+  <rl-logo [size]="24" />
+  <span class="audience rl-muted">{{ audience() }}</span>
+  <label class="search">
+    <rl-icon name="search" />
+    <span class="rl-sr-only">Rechercher</span>
+    <input type="search" placeholder="Rechercher" />
+  </label>
+  <rl-theme-toggle />
+</header>
+<div class="body">
+  <nav id="navigation" aria-label="Navigation principale" [class.open]="open()">
+    <ul>
+      @for (item of items(); track item.link) {
+        <li>
+          <a
+            [routerLink]="item.link"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="open.set(false)"
+          >
+            <rl-icon [name]="item.icon" />{{ item.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <main #contenu id="contenu" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

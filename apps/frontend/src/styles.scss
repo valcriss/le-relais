@@ -1,1 +1,107 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+@use './styles/tokens';
+@use './styles/material-overrides';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+
+html {
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: Inter,
+      density: -1,
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--rl-surface);
+  color: var(--rl-text);
+  font: 400 var(--rl-text-base) / var(--rl-leading) var(--rl-font-sans);
+}
+
+h1 {
+  font-size: var(--rl-text-h1);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 var(--rl-space-2);
+}
+h2 {
+  font-size: var(--rl-text-h2);
+  font-weight: 600;
+  margin: var(--rl-space-6) 0 var(--rl-space-2);
+}
+h3 {
+  font-size: var(--rl-text-h3);
+  font-weight: 600;
+  margin: var(--rl-space-4) 0 var(--rl-space-2);
+}
+code,
+pre {
+  font-family: var(--rl-font-mono);
+  font-size: var(--rl-text-small);
+}
+a {
+  color: var(--rl-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--rl-focus);
+  outline-offset: 2px;
+}
+
+.rl-doc {
+  font-size: var(--rl-text-doc);
+  max-width: 48rem;
+}
+.rl-muted {
+  color: var(--rl-text-subtle);
+  font-size: var(--rl-text-small);
+}
+.rl-table {
+  width: 100%;
+  border-collapse: collapse;
+  th,
+  td {
+    text-align: left;
+    padding: var(--rl-space-2) var(--rl-space-3);
+    border-bottom: 1px solid var(--rl-border);
+  }
+  th {
+    font-size: var(--rl-text-small);
+    color: var(--rl-text-subtle);
+    font-weight: 600;
+  }
+  tbody tr:hover {
+    background: var(--rl-hover);
+  }
+}
+.rl-toolbar {
+  display: flex;
+  gap: var(--rl-space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin: var(--rl-space-3) 0;
+}
+.rl-grid {
+  display: grid;
+  gap: var(--rl-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.rl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

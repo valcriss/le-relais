@@ -24,8 +24,8 @@ test-unit: ## Tests unitaires avec seuils de couverture (TS puis Go)
 test-integration: ## Tests d'intégration API/DB/agent (lot 2+)
 	@echo "Non implémenté : aucune suite d'intégration n'existe encore (lot 2+)." >&2; exit 1
 
-test-e2e: ## Tests E2E Playwright (lot 2+)
-	@echo "Non implémenté : aucun parcours E2E n'existe encore (lot 2+)." >&2; exit 1
+test-e2e: ## Tests E2E Playwright du prototype (PLAYWRIGHT_CHROMIUM_PATH pour un navigateur préinstallé)
+	pnpm run test:e2e
 
 test-restore: ## Tests de restauration (lot 8)
 	@echo "Non implémenté : sauvegarde/restauration arrivent au lot 8." >&2; exit 1
@@ -35,8 +35,9 @@ check: ## Contrôles de base : lint, types, tests unitaires, build (Go inclus)
 	pnpm run typecheck
 	$(MAKE) test-unit
 	pnpm run build
+	pnpm --filter @relais/frontend run build-storybook
 	cd apps/agent && gofmt -l . | (! grep .) && go vet ./... && go build ./...
-	@echo "Note : test-integration, test-e2e, test-restore et le scan de sécurité complet (Gitleaks, Trivy) ne sont pas implémentés localement."
+	@echo "Note : test-integration, test-e2e (long, à lancer séparément), test-restore et le scan de sécurité complet (Gitleaks, Trivy) ne sont pas implémentés localement."
 
 build: ## Construit les images Docker (versionnées via RELAIS_VERSION)
 	$(COMPOSE) build

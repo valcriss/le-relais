@@ -1,0 +1,20 @@
+// Branche Angular Material sur les tokens Relais (pas de couleur propre à Material).
+:root {
+  --mat-sys-primary: var(--rl-primary);
+  --mat-sys-on-primary: var(--rl-on-primary);
+  --mat-sys-surface: var(--rl-surface);
+  --mat-sys-on-surface: var(--rl-text);
+  --mat-sys-on-surface-variant: var(--rl-text-subtle);
+  --mat-sys-outline: var(--rl-border-strong);
+  --mat-sys-outline-variant: var(--rl-border);
+  --mat-sys-error: var(--rl-danger);
+  --mat-sys-secondary-container: var(--rl-primary-subtle);
+  --mat-sys-on-secondary-container: var(--rl-primary-dark);
+  --mat-sys-surface-container: var(--rl-surface);
+  --mat-sys-surface-container-high: var(--rl-surface);
+  --mat-sys-surface-container-highest: var(--rl-hover);
+  --mat-sys-corner-extra-small: var(--rl-radius);
+  --mat-sys-corner-small: var(--rl-radius);
+  --mat-sys-corner-medium: var(--rl-radius-lg);
+  --mat-sys-corner-full: var(--rl-radius-lg);
+}

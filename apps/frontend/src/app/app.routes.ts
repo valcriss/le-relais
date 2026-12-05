@@ -1,3 +1,95 @@
 import { Routes } from '@angular/router';
+import { AppShellComponent, type NavItem } from './layouts/app-shell';
 
-export const routes: Routes = [];
+const ADMIN_NAV: NavItem[] = [
+  { label: 'Tableau de bord', link: '/prototype/tableau-de-bord', icon: 'activity' },
+  { label: 'Dossiers', link: '/prototype/dossiers', icon: 'folder' },
+  { label: 'Application', link: '/prototype/application', icon: 'server' },
+  { label: 'Documents', link: '/prototype/documents', icon: 'files' },
+  { label: 'Galerie', link: '/prototype/galerie', icon: 'images' },
+  { label: 'Éditeur', link: '/prototype/editeur', icon: 'file-text' },
+  { label: 'Recettes', link: '/prototype/recettes', icon: 'archive' },
+  { label: 'Administration', link: '/prototype/administration', icon: 'settings' },
+];
+
+const REFERENT_NAV: NavItem[] = [
+  { label: 'Accueil', link: '/referent/accueil', icon: 'house' },
+  { label: 'Dossiers', link: '/prototype/dossiers', icon: 'folder' },
+  { label: 'Démarches', link: '/referent/accueil#demarches', icon: 'list-checks' },
+  { label: 'Archives', link: '/referent/accueil#archives', icon: 'archive' },
+  { label: 'Contacts', link: '/referent/accueil#contacts', icon: 'users' },
+  { label: 'Aide', link: '/referent/accueil#aide', icon: 'help' },
+  { label: 'Déconnexion', link: '/prototype/connexion', icon: 'log-out' },
+];
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'prototype/tableau-de-bord' },
+  {
+    path: 'prototype/connexion',
+    title: 'Connexion — Le Relais',
+    loadComponent: () => import('./features/prototype/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'prototype',
+    component: AppShellComponent,
+    data: { items: ADMIN_NAV },
+    children: [
+      {
+        path: 'tableau-de-bord',
+        title: 'Tableau de bord — Le Relais',
+        loadComponent: () =>
+          import('./features/prototype/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'dossiers',
+        title: 'Dossiers — Le Relais',
+        loadComponent: () => import('./features/prototype/tree.page').then((m) => m.TreePage),
+      },
+      {
+        path: 'application',
+        title: 'Application — Le Relais',
+        loadComponent: () =>
+          import('./features/prototype/application.page').then((m) => m.ApplicationPage),
+      },
+      {
+        path: 'documents',
+        title: 'Documents — Le Relais',
+        loadComponent: () =>
+          import('./features/prototype/documents.page').then((m) => m.DocumentsPage),
+      },
+      {
+        path: 'galerie',
+        title: 'Galerie — Le Relais',
+        loadComponent: () => import('./features/prototype/gallery.page').then((m) => m.GalleryPage),
+      },
+      {
+        path: 'editeur',
+        title: 'Éditeur — Le Relais',
+        loadComponent: () => import('./features/prototype/editor.page').then((m) => m.EditorPage),
+      },
+      {
+        path: 'recettes',
+        title: 'Recettes — Le Relais',
+        loadComponent: () => import('./features/prototype/recipes.page').then((m) => m.RecipesPage),
+      },
+      {
+        path: 'administration',
+        title: 'Administration — Le Relais',
+        loadComponent: () => import('./features/prototype/admin.page').then((m) => m.AdminPage),
+      },
+    ],
+  },
+  {
+    path: 'referent',
+    component: AppShellComponent,
+    data: { items: REFERENT_NAV, audience: 'Espace personne de confiance' },
+    children: [
+      {
+        path: 'accueil',
+        title: 'Accueil — Le Relais',
+        loadComponent: () =>
+          import('./features/prototype/referent.page').then((m) => m.ReferentPage),
+      },
+    ],
+  },
+];
