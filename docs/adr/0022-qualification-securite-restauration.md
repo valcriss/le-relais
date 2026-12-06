@@ -14,7 +14,7 @@ Statut : **proposé**.
 3. Périmètre de la qualification réelle (voir [docs/26](../26-qualification.md)) et critère explicite d'armement du plan.
 
 ## Non livré
-Compose éphémère complet avec Playwright sur la console restaurée, Firefox/WebKit, ZAP, SAST, scan Trivy des images, tests SSRF (aucune fonctionnalité sortante), scénarios de résilience de bout en bout, test périodique de restauration.
+Compose éphémère complet avec Playwright sur la console restaurée, Firefox/WebKit, ZAP, tests SSRF (aucune fonctionnalité sortante), scénarios de résilience de bout en bout, test périodique de restauration.
 
 ## Dépendances ajoutées
 Aucune (le test utilise `pg`, déjà présent ; les actions Trivy et d'artefacts sont déjà employées par la CI).

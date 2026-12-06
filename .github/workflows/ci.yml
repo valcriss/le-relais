@@ -117,6 +117,8 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+      # Vulnérabilités connues atteignables dans le code de l'agent (bloquant).
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       # Seuils par paquet (sécurité agent : politique et garde à 100 %) ; les liens symboliques sont testés sous Linux.
       - run: bash scripts/coverage-gate.sh
       - run: GOOS=windows go vet ./... && GOOS=darwin go vet ./...
@@ -181,3 +183,22 @@ jobs:
         env:
           POSTGRES_PASSWORD_FILE: /dev/null
       - run: docker compose -f compose.test.yml config -q
+      # Qualification (lot 9) : scan des images construites (CRITICAL/HIGH corrigeables, bloquant).
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: relais-backend:ci
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: relais-frontend:ci
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: relais-agent:ci
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true

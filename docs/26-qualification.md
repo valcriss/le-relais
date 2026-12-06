@@ -12,12 +12,14 @@
 | **Restauration dans une seconde base PostgreSQL vierge**, dossiers de fichiers neufs, trousseau reconstruit : comptes identiques table par table, envois annulés, sessions absentes, mode sécurisé, source intacte (`restore.int.test.ts`) | intégration |
 | Mauvaise clé principale, mauvaise clé de sauvegarde, fichier corrompu, base non vide, schéma différent | intégration (lot 8) |
 | **SBOM CycloneDX** et rapport de licences publiés comme artefacts de la CI (licences : non bloquant) | CI |
+| **SAST CodeQL** (JavaScript/TypeScript et Go, requêtes `security-extended`, workflow `codeql.yml`), **govulncheck** (agent Go) et **scan Trivy des trois images** construites (CRITICAL/HIGH corrigeables, bloquant) | CI (lot 9, tranche 2 : non exécutés localement, première exécution en CI) |
 | Secrets (Gitleaks), dépendances (`pnpm audit`), système de fichiers (Trivy), Go (`vet`, `-race`, seuils par paquet), images construites | CI (existants) |
 
 ## Écarts connus par rapport à la matrice de [21-testing-strategy](21-testing-strategy.md)
 - **Navigateurs** : Chromium seul (desktop, mobile Pixel 7) ; Firefox et WebKit non exécutés.
 - **Restauration** : pas de Compose éphémère complet (images construites, base et volumes neufs, Playwright sur la console restaurée). La restauration est testée sur une seconde base du même serveur de test.
-- **Sécurité dynamique** : OWASP ZAP et SAST (ex. CodeQL) absents de la CI ; les images ne sont pas scannées par Trivy (seulement construites) ; aucune politique de licences décidée.
+- **Sécurité dynamique** : OWASP ZAP absent de la CI ; aucune politique de licences décidée. Les résultats CodeQL sont à consulter dans l'onglet Sécurité du dépôt (le job échoue seulement si l'analyse elle-même échoue ; la règle de blocage sur alertes est à décider par le propriétaire).
+- **Test instable** : « installations concurrentes » (E2E auth) a échoué une fois en CI puis réussi au rejeu ; 12 exécutions locales isolées réussissent, cause non établie, test inchangé.
 - **SSRF** : aucune fonctionnalité sortante pilotée par l'utilisateur n'existe encore (pas de webhook ni de destination distante) ; le test devra accompagner leur ajout.
 - **Rejeu et concurrence** : couverts par domaine (TOTP, OTP référent, jeton d'enrôlement, installation concurrente) mais pas par un test transversal.
 - **Docker, bases de données et volumes réels** (recettes, exports) : lot 7 limité aux fichiers et commandes préautorisées ; non qualifiés.
