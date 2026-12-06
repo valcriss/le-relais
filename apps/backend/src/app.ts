@@ -67,10 +67,14 @@ declare module 'fastify' {
     recipesRuntime: RecipesRuntime;
     /** Sauvegardes, supervision et maintenance (lot 8) : le serveur et la CLI les réutilisent. */
     systemRuntime: SystemRuntime;
+    /** Routes déclarées (méthode, URL) : permet de vérifier que TOUTE route est protégée par défaut. */
+    routeTable: { method: string; url: string; guarded: boolean }[];
   }
 }
 
 export interface AppDeps {
+  /** Flux des journaux (tests : vérifier qu'aucun secret n'y figure). */
+  logStream?: { write(chunk: string): void };
   db: Db;
   keyring: Keyring;
   setupToken: string;
@@ -98,6 +102,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     logger: {
       level: config.logLevel,
       // Aucun secret, cookie ni jeton dans les journaux.
+      ...(deps.logStream ? { stream: deps.logStream } : {}),
       redact: [
         'req.headers.authorization',
         'req.headers.cookie',
@@ -112,6 +117,15 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     requestIdHeader: false,
     // Les champs inconnus doivent être REFUSÉS (additionalProperties: false), pas supprimés en silence.
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false, useDefaults: false } },
+  });
+  const routeTable: { method: string; url: string; guarded: boolean }[] = [];
+  app.decorate('routeTable', routeTable);
+  app.addHook('onRoute', (r) => {
+    for (const method of [r.method].flat()) {
+      const hooks = [r.onRequest, r.preValidation, r.preHandler].flat().filter(Boolean);
+      if (method !== 'HEAD' && method !== 'OPTIONS')
+        routeTable.push({ method, url: r.url, guarded: hooks.length > 0 });
+    }
   });
   // API JSON uniquement : text/plain et formulaires (requêtes « simples » inter-origines) sont refusés en 415.
   app.removeContentTypeParser(['text/plain']);

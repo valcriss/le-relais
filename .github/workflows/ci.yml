@@ -144,6 +144,29 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: '1'
           ignore-unfixed: true
+      # Qualification (lot 9) : inventaire des composants (SBOM CycloneDX) et rapport des licences.
+      # Le rapport de licences n'est PAS bloquant : la politique de licences reste à décider par le propriétaire.
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          format: cyclonedx
+          output: sbom.cdx.json
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scanners: license
+          format: table
+          output: licences.txt
+          exit-code: '0'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sbom-et-licences
+          path: |
+            sbom.cdx.json
+            licences.txt
+          if-no-files-found: warn
+          retention-days: 30
 
   images:
     name: Build des images (sans publication)
