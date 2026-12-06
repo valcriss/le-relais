@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AgentBroker, MAX_JOBS_PER_AGENT, type JobSpec } from './broker.js';
+import { AgentBroker, MAX_JOBS_PER_AGENT, MAX_ORDER_LIFETIME_MS, type JobSpec } from './broker.js';
 
 const spec: JobSpec = { kind: 'fs.list', resourceId: 'photos', path: '' };
 const ok = { ok: true as const, meta: {}, body: Readable.from([]) };
@@ -17,6 +17,17 @@ describe('AgentBroker', () => {
     expect(new Date(job!.expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(b.complete('a1', job!.id, ok)).toBe(true);
     expect(await result).toBe(ok);
+  });
+
+  it('plafonne la durée de vie de l’ordre sans borner l’attente du résultat', async () => {
+    const b = new AgentBroker();
+    const polled = b.poll('a1', 1000);
+    void b.submit('a1', spec, 6 * 3_600_000);
+    const [job] = await polled;
+    const life = new Date(job!.expiresAt).getTime() - Date.now();
+    expect(life).toBeLessThanOrEqual(MAX_ORDER_LIFETIME_MS);
+    expect(life).toBeGreaterThan(MAX_ORDER_LIFETIME_MS - 5000);
+    b.drop('a1');
   });
 
   it('conserve les ordres déposés avant le poll, par paquets bornés', async () => {

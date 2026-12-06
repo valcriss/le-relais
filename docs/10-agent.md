@@ -41,3 +41,22 @@ services:
     secrets: [relais_agent_token]
 ```
 Le jeton n'est utile qu'au premier démarrage (usage unique, 24 h) : retirer le secret ensuite. Le fichier de politique et les montages restent sous le contrôle exclusif de l'administrateur du serveur.
+
+## Opérations et commandes (lot 7, ADR 0020 proposé)
+L'agent accepte `fs.pack`, `cmd.run`, `pack.build`, `stage.read`, `stage.clean`, `dest.put`, `dest.verify` et `dest.delete`. Une commande est désignée par son **identifiant** dans `commands[]` de `policy.json` (`argv` fixe, `env`, `timeoutSec`, `output`, `disruptive`) ; la console n'envoie jamais d'argument. Exemple :
+
+```json
+{
+  "resources": [
+    { "id": "docs", "kind": "files", "label": "Documents", "root": "/srv/docs" },
+    { "id": "coffre", "kind": "archives", "label": "Coffre local", "root": "/srv/coffre" }
+  ],
+  "commands": [
+    { "id": "dump-db", "label": "Export PostgreSQL", "argv": ["/usr/bin/pg_dump", "-Fc", "app"], "timeoutSec": 600, "output": "stdout" },
+    { "id": "stop-app", "label": "Arrêt de l'application", "argv": ["/usr/bin/systemctl", "stop", "app"], "disruptive": true },
+    { "id": "start-app", "label": "Démarrage de l'application", "argv": ["/usr/bin/systemctl", "start", "app"] }
+  ]
+}
+```
+
+Le staging est dans `<état>/staging/<job>` ; `relais-agent decrypt --key-file <clé> <entrée> <sortie>` déchiffre une archive sans jamais écraser. L'image distroless ne contient aucun outil : prévoir une image dérivée ou l'agent sur l'hôte pour les commandes.

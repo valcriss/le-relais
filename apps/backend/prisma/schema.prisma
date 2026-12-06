@@ -164,6 +164,7 @@ model Folder {
   taskDefs       TaskDefinition[]
   taskInstances  TaskInstance[]
   sources        FileSource[]
+  recipes        Recipe[]
 
   @@index([parentId, position])
 }
@@ -569,6 +570,8 @@ model Agent {
   enrollments     AgentEnrollment[]
   resources       AgentResource[]
   sources         FileSource[]
+  destinations    Destination[]
+  recipes         Recipe[]
 }
 
 model AgentEnrollment {
@@ -589,6 +592,7 @@ model AgentResource {
   label      String
   available  Boolean @default(true)
   freeBytes  BigInt?
+  disruptive Boolean @default(false)
   agent      Agent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
 
   @@id([agentId, resourceId])
@@ -607,4 +611,134 @@ model FileSource {
   agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Restrict)
 
   @@index([folderId])
+}
+
+// ===== Lot 7 : recettes, exécutions, archives, destinations, partages =====
+
+// Destination de sauvegarde : ressource « archives » d'un agent (répertoire local déclaré par sa politique).
+model Destination {
+  id         String        @id @default(uuid(7))
+  name       String
+  agentId    String
+  resourceId String
+  createdAt  DateTime      @default(now())
+  agent      Agent         @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  copies     ArchiveCopy[]
+
+  @@index([agentId])
+}
+
+model Recipe {
+  id         String          @id @default(uuid(7))
+  folderId   String
+  name       String
+  agentId    String
+  version    Int             @default(1)
+  definition Json
+  enabled    Boolean         @default(true)
+  lastRunAt  DateTime?
+  nextRunAt  DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @default(now())
+  folder     Folder          @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  agent      Agent           @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  versions   RecipeVersion[]
+  jobs       Job[]
+  archives   Archive[]
+
+  @@index([folderId])
+  @@index([nextRunAt])
+}
+
+// Historique des versions d'une recette : une exécution référence la version exacte qu'elle a utilisée.
+model RecipeVersion {
+  recipeId   String
+  version    Int
+  name       String
+  definition Json
+  createdAt  DateTime @default(now())
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, version])
+}
+
+model Job {
+  id              String    @id @default(uuid(7))
+  recipeId        String
+  recipeVersion   Int
+  status          String
+  trigger         String
+  cancelRequested Boolean   @default(false)
+  errorCode       String?
+  createdAt       DateTime  @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  recipe          Recipe    @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  steps           JobStep[]
+  archive         Archive?
+
+  @@index([recipeId, createdAt])
+  @@index([status])
+}
+
+model JobStep {
+  id         String    @id @default(uuid(7))
+  jobId      String
+  position   Int
+  kind       String
+  label      String
+  status     String
+  startedAt  DateTime?
+  finishedAt DateTime?
+  detail     Json      @default("{}")
+  job        Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, position])
+}
+
+model Archive {
+  id        String        @id @default(uuid(7))
+  recipeId  String
+  jobId     String        @unique
+  folderId  String
+  name      String
+  bytes     BigInt
+  sha256    String
+  encrypted Boolean
+  // Clé de l'archive (AES-256) scellée par la clé principale ; jamais en clair en base.
+  keySealed String?
+  protected Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  recipe    Recipe        @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  job       Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  copies    ArchiveCopy[]
+  shares    ShareLink[]
+
+  @@index([recipeId, createdAt])
+}
+
+model ArchiveCopy {
+  id            String      @id @default(uuid(7))
+  archiveId     String
+  destinationId String
+  status        String
+  verifiedAt    DateTime?
+  archive       Archive     @relation(fields: [archiveId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+
+  @@unique([archiveId, destinationId])
+}
+
+model ShareLink {
+  id           String    @id @default(uuid(7))
+  archiveId    String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  downloads    Int       @default(0)
+  maxDownloads Int
+  createdAt    DateTime  @default(now())
+  archive      Archive   @relation(fields: [archiveId], references: [id], onDelete: Cascade)
+
+  @@index([archiveId])
 }

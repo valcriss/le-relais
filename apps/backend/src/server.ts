@@ -25,8 +25,27 @@ const agentServer =
       })
     : null;
 
+// Planificateur des recettes : dans CE processus, car les ordres aux agents transitent par son courtier en mémoire.
+const recipes = app.recipesRuntime;
+await recipes.recipes.recover();
+let ticking = false;
+const scheduler = setInterval(() => {
+  if (ticking) return;
+  ticking = true;
+  recipes
+    .tick()
+    .catch((e: unknown) =>
+      app.log.warn(
+        { error: e instanceof Error ? e.message : 'erreur' },
+        'passage des recettes en échec',
+      ),
+    )
+    .finally(() => (ticking = false));
+}, config.schedulerIntervalSeconds * 1000);
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
+    clearInterval(scheduler);
     void Promise.all([app.close(), agentServer?.close()])
       .then(() => db.$disconnect())
       .then(() => process.exit(0));

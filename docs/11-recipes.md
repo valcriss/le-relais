@@ -22,3 +22,6 @@ File persistante PostgreSQL, concurrence configurable par agent (1 par défaut p
 
 ## Tests admin
 Validation sans effet, simulation sans agent réel, test réel explicite (avertissement si interruption), aucun email référent. Tester dump restaurable, erreur étape, finalisation, crash, annulation, contention, disque plein, révocation, planification et progression.
+
+## Implémentation (lot 7, ADR 0020 proposé)
+Livré : étapes fichiers et commandes préautorisées, rétablissement obligatoire des commandes perturbantes (toujours exécuté, ordre inverse), jobs PostgreSQL (`QUEUED/RUNNING/SUCCEEDED/FAILED/CANCELED/UNKNOWN`), annulation coopérative entre étapes, suivi par interrogation, reprise au démarrage, planification non perturbante (`everyHours`), refus pendant le verrouillage d'urgence. Non livré : étape documents, SSE, lancement par les référents, alertes e-mail, reprise sur étape (retry).

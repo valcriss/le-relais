@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AgentsApi } from '../../core/agents-api';
 import { Dialogs } from '../../core/dialogs';
+import { RecipesApi } from '../../core/recipes-api';
 import { button, flush, type } from '../auth/dom.testing';
 import { dialogsMock, problem } from '../folders/testing';
 import { AGENT } from '../sources/testing';
@@ -25,6 +26,7 @@ function setup(over: Record<string, unknown> = {}, dialogs = dialogsMock()) {
   TestBed.configureTestingModule({
     providers: [
       { provide: AgentsApi, useValue: api },
+      { provide: RecipesApi, useValue: { destinations: vi.fn().mockResolvedValue([]) } },
       { provide: Dialogs, useValue: dialogs },
     ],
   });
@@ -66,7 +68,16 @@ describe('AgentsPage', () => {
         id: 'i',
         name: 'I',
         compatible: false,
-        resources: [{ id: 'm', kind: 'files', label: 'M', available: false, freeBytes: null }],
+        resources: [
+          {
+            id: 'm',
+            kind: 'files',
+            label: 'M',
+            available: false,
+            freeBytes: null,
+            disruptive: false,
+          },
+        ],
       },
     ];
     const { f, el } = setup({ agents: vi.fn().mockResolvedValue(agents) });
@@ -155,7 +166,8 @@ describe('AgentsPage', () => {
     await flush(b.f);
     button(b.el, /Supprimer/).click();
     await flush(b.f);
-    expect(b.api.agents).toHaveBeenCalledTimes(1);
+    // Une fois pour la page, une fois pour les destinations : aucun rechargement après un refus.
+    expect(b.api.agents).toHaveBeenCalledTimes(2);
     TestBed.resetTestingModule();
     const c = setup({ deleteAgent: vi.fn().mockRejectedValue(problem('x', 'Impossible.')) });
     await flush(c.f);

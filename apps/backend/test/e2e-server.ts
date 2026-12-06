@@ -118,7 +118,7 @@ app.post('/__e2e/tick', async () => {
 });
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority","Destination","Recipe","Job","Archive","ShareLink" CASCADE',
   );
   clock.offsetMs = 0;
   await startAgentServer();

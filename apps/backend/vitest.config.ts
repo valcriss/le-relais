@@ -50,6 +50,12 @@ export default defineConfig({
         'src/modules/agents/domain/**': { lines: 100, branches: 100 },
         'src/modules/agents/presentation/agent-server.ts': { lines: 100, branches: 100 },
         'src/modules/agents/compose.ts': { lines: 100, branches: 100 },
+        // Recettes : finalisation des jobs, partage, archives et droits d'accès.
+        'src/modules/recipes/domain/**': { lines: 100, branches: 100 },
+        'src/modules/recipes/application/job.engine.ts': { lines: 100, branches: 100 },
+        'src/modules/recipes/application/share.service.ts': { lines: 100, branches: 100 },
+        'src/modules/recipes/application/recipe.service.ts': { lines: 100, branches: 100 },
+        'src/modules/recipes/application/archive.service.ts': { lines: 100, branches: 100 },
       },
     },
   },

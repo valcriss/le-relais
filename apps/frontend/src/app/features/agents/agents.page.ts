@@ -3,11 +3,12 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import type { AgentView, EnrollmentCreated } from '@relais/contracts';
+import type { AgentResourceView, AgentView, EnrollmentCreated } from '@relais/contracts';
 import { AgentsApi } from '../../core/agents-api';
 import { toProblem } from '../../core/api';
 import { Dialogs } from '../../core/dialogs';
 import { CalloutComponent, PageHeaderComponent, StatusBadgeComponent } from '../../design-system';
+import { DestinationsSection } from '../recipes/destinations-section';
 import { formatSize } from '../folders/documents-section';
 import { AGENT_STATUS_KIND, AGENT_STATUS_LABEL } from '../sources/status';
 
@@ -24,6 +25,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: '
     CalloutComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
+    DestinationsSection,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../folders/folders.scss',
@@ -111,6 +113,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: '
                 @for (r of a.resources; track r.id) {
                   <div>
                     {{ r.label }}
+                    <span class="rl-muted">({{ kindLabel(r) }})</span>
                     <span class="rl-muted">
                       {{ r.available ? 'disponible' : 'indisponible'
                       }}{{ r.freeBytes === null ? '' : ', ' + size(r.freeBytes) + ' libres' }}
@@ -135,6 +138,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: '
         </tbody>
       </table>
     }
+    <rl-destinations-section />
   `,
 })
 export class AgentsPage implements OnInit {
@@ -157,6 +161,14 @@ export class AgentsPage implements OnInit {
   protected label = (a: AgentView) => AGENT_STATUS_LABEL[a.status];
   protected date = (iso: string) => DATE.format(new Date(iso));
   protected size = formatSize;
+  protected kindLabel = (r: AgentResourceView) =>
+    r.kind === 'files'
+      ? 'fichiers'
+      : r.kind === 'archives'
+        ? 'destination de sauvegarde'
+        : r.disruptive
+          ? 'commande perturbante'
+          : 'commande';
 
   private async load(): Promise<void> {
     try {

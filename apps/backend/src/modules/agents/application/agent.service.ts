@@ -2,6 +2,7 @@ import {
   AGENT_PROTO,
   type AgentStatus,
   type AgentView,
+  type ResourceKind,
   type EnrollmentCreated,
 } from '@relais/contracts';
 import type { Db } from '../../../db.js';
@@ -27,10 +28,11 @@ export interface Heartbeat {
   health?: Record<string, string | number>;
   resources: {
     id: string;
-    kind: 'files';
+    kind: ResourceKind;
     label: string;
     available: boolean;
     freeBytes?: number | null;
+    disruptive?: boolean;
   }[];
 }
 
@@ -89,10 +91,11 @@ export class AgentService {
       health: a.health as Record<string, string | number>,
       resources: a.resources.map((r) => ({
         id: r.resourceId,
-        kind: r.kind as 'files',
+        kind: r.kind as ResourceKind,
         label: r.label,
         available: r.available,
         freeBytes: r.freeBytes === null ? null : Number(r.freeBytes),
+        disruptive: r.disruptive,
       })),
     };
   }
@@ -226,12 +229,14 @@ export class AgentService {
             label: r.label,
             available: r.available,
             freeBytes: r.freeBytes ?? null,
+            disruptive: r.disruptive ?? false,
           },
           update: {
             kind: r.kind,
             label: r.label,
             available: r.available,
             freeBytes: r.freeBytes ?? null,
+            disruptive: r.disruptive ?? false,
           },
         }),
       ),

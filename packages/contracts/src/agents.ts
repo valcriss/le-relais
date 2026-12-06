@@ -2,7 +2,8 @@
 
 /** Version du protocole console ↔ agent : une version différente est refusée (pas de mise à jour distante). */
 export const AGENT_PROTO = 1;
-export const RESOURCE_KINDS = ['files'] as const;
+/** files : répertoire lisible ; archives : destination de sauvegarde ; command : commande préautorisée. */
+export const RESOURCE_KINDS = ['files', 'archives', 'command'] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
 export type AgentStatus = 'pending' | 'online' | 'offline' | 'revoked';
@@ -14,6 +15,8 @@ export interface AgentResourceView {
   label: string;
   available: boolean;
   freeBytes: number | null;
+  /** Commande perturbante (arrêt, redémarrage d'un service). */
+  disruptive: boolean;
 }
 
 export interface AgentView {
@@ -144,6 +147,7 @@ export const heartbeatBodySchema = {
           label: name,
           available: { type: 'boolean' },
           freeBytes: { type: ['integer', 'null'], minimum: 0 },
+          disruptive: { type: 'boolean' },
         },
       },
     },

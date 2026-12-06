@@ -39,6 +39,8 @@ type Job struct {
 	Path       string `json:"path"`
 	Range      string `json:"range"`
 	ExpiresAt  string `json:"expiresAt"`
+	// Args : arguments des ordres de sauvegarde (cmd.run, fs.pack, pack.build, dest.*, stage.*), validés par l'agent.
+	Args json.RawMessage `json:"args"`
 }
 
 // HeartbeatResource décrit une ressource locale déclarée à la console.
@@ -48,6 +50,8 @@ type HeartbeatResource struct {
 	Label     string `json:"label"`
 	Available bool   `json:"available"`
 	FreeBytes *int64 `json:"freeBytes,omitempty"`
+	// Disruptive : la commande interrompt un service (arrêt, redémarrage).
+	Disruptive bool `json:"disruptive,omitempty"`
 }
 
 // Heartbeat est le battement de cœur : version, santé et ressources.

@@ -281,7 +281,14 @@ describe('authentification mTLS, battement de cœur et renouvellement', () => {
     await agent.heartbeat([{ ...DOCS, freeBytes: null, label: 'Docs bis' }]);
     view = json<AgentView>(await admin.call('GET', `/api/v1/agents/${id}`));
     expect(view.resources).toEqual([
-      { id: 'docs', kind: 'files', label: 'Docs bis', available: true, freeBytes: null },
+      {
+        id: 'docs',
+        kind: 'files',
+        label: 'Docs bis',
+        available: true,
+        freeBytes: null,
+        disruptive: false,
+      },
     ]);
   });
 
@@ -420,7 +427,7 @@ describe('résultats des ordres', () => {
       ).status,
     ).toBe(422);
     expect(
-      (await post({ 'x-relais-status': 'ok', 'x-relais-meta': 'A'.repeat(9000) })).status,
+      (await post({ 'x-relais-status': 'ok', 'x-relais-meta': 'A'.repeat(13000) })).status,
     ).toBe(422);
     // L'ordre reste en attente : un résultat valide est encore accepté.
     expect((await agent.result(job.id, { body: '{"entries":[]}' })).status).toBe(204);

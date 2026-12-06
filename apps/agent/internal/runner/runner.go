@@ -17,6 +17,7 @@ import (
 
 	"github.com/valcriss/le-relais/apps/agent/internal/console"
 	"github.com/valcriss/le-relais/apps/agent/internal/guard"
+	"github.com/valcriss/le-relais/apps/agent/internal/ops"
 	"github.com/valcriss/le-relais/apps/agent/internal/policy"
 	"github.com/valcriss/le-relais/apps/agent/internal/safefs"
 	"github.com/valcriss/le-relais/apps/agent/internal/sysinfo"
@@ -42,6 +43,8 @@ type Runner struct {
 	Renew func(ctx context.Context) error
 	// Now est l'horloge (injectable).
 	Now func() time.Time
+	// Stage est le répertoire de travail des opérations de sauvegarde (vide : ces opérations sont refusées).
+	Stage ops.Stage
 
 	started time.Time
 	served  atomic.Int64
@@ -76,6 +79,13 @@ func (r *Runner) Resources() []console.HeartbeatResource {
 			hr.FreeBytes = sysinfo.FreeBytes(res.Root)
 		}
 		out = append(out, hr)
+	}
+	for _, c := range r.Policy.Commands {
+		st, err := os.Stat(c.Argv[0])
+		out = append(out, console.HeartbeatResource{
+			ID: c.ID, Kind: "command", Label: c.Label, Disruptive: c.Disruptive,
+			Available: err == nil && st.Mode().IsRegular(),
+		})
 	}
 	return out
 }
@@ -194,9 +204,9 @@ func (r *Runner) Execute(ctx context.Context, j console.Job) {
 	if r.sem == nil {
 		r.init()
 	}
-	rctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	rctx, cancel := context.WithTimeout(ctx, resultTimeoutFor(j.Kind))
 	defer cancel()
-	meta, body, closer, err := r.handle(j)
+	meta, body, closer, err := r.handle(ctx, j)
 	if closer != nil {
 		defer closer()
 	}
@@ -215,12 +225,16 @@ func (r *Runner) Execute(ctx context.Context, j console.Job) {
 }
 
 // handle valide l'ordre (rejeu, ressource déclarée, chemin relatif) puis l'exécute.
-func (r *Runner) handle(j console.Job) (meta map[string]any, body io.Reader, closer func(), err error) {
+func (r *Runner) handle(ctx context.Context, j console.Job) (meta map[string]any, body io.Reader, closer func(), err error) {
 	if err = r.Replay.Admit(j.ID, j.ExpiresAt); err != nil {
 		return
 	}
+	if opKinds[j.Kind] {
+		return r.handleOp(ctx, j)
+	}
 	res, ok := r.Policy.Find(j.ResourceID)
-	if !ok {
+	// Lecture seule : répertoires « files » et dépôts « archives » (téléchargement d'une archive) ; miniatures : images seulement.
+	if !ok || (res.Kind == policy.KindArchives && j.Kind == "fs.thumb") {
 		err = guard.Fail(guard.CodeNotFound)
 		return
 	}

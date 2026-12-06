@@ -115,8 +115,8 @@ export class SourceService {
       include: { resources: true },
     });
     if (!agent || agent.revokedAt) throw validation('Agent inconnu ou révoqué.');
-    if (!agent.resources.some((r) => r.resourceId === resourceId)) {
-      throw validation('Ressource non déclarée par cet agent.');
+    if (!agent.resources.some((r) => r.resourceId === resourceId && r.kind === 'files')) {
+      throw validation('Ressource de fichiers non déclarée par cet agent.');
     }
     return rel;
   }
