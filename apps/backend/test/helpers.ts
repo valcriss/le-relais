@@ -168,6 +168,7 @@ export async function makeApp(
     referents?: ReferentDirectory;
     resolver?: TxtResolver;
     ops?: AgentOpsPort;
+    logStream?: { write(chunk: string): void };
   } = {},
 ): Promise<{ app: FastifyInstance; clock: FakeClock }> {
   const app = await buildApp(

@@ -23,3 +23,6 @@ Unitaires Vitest et Go Test ; intégration API/DB/agent ; E2E Playwright ; resta
 
 ## Environnement
 Compose isolé, PostgreSQL, Mailpit, agent fixture et vrai Docker isolé pour exports, MySQL/Postgres/SQLite et volumes fictifs. Horloge injectable côté backend et simulation, jamais endpoint de manipulation du temps en prod. Fixtures synthétiques, aucune donnée ou adresse réelle ; bloquer egress prod. Chromium principal, Firefox/WebKit complémentaires, mobile. Traces/screenshots/rapports sur échec, filtrés secrets. Tests unitaires déterministes, aucun sleep de plusieurs jours, tester DST et concurrence. Simuler crash et reprise, SMTP, disk full, backup ancien, agent indisponible. Tests de restauration automatisés en CI et tests réels périodiques distincts.
+
+## Implémentation de la qualification (lot 9, ADR 0022 proposé)
+Voir [26-qualification](26-qualification.md) : tests de refus par défaut sur la table des routes, absence de secrets dans les journaux, restauration sur seconde base, SBOM ; écarts restants listés.
