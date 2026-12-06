@@ -90,12 +90,15 @@ export class DeliveryService {
     private readonly audit: AuditService,
     private readonly publicUrl: string,
     private readonly log: Logger,
+    /** Maintenance ou mode sécurisé : aucune remise (les envois restent dans la file). */
+    private readonly paused: () => Promise<boolean> = async () => false,
   ) {}
 
   /** Envoie les messages dus. Sûr en concurrence (verrous de ligne) ; reprend les envois interrompus. */
   async deliverDue(): Promise<DeliveryReport> {
     const now = this.clock.now();
     const report: DeliveryReport = { accepted: 0, retried: 0, dead: 0 };
+    if (await this.paused()) return report;
     const claimed = await this.db.$queryRaw<{ id: string }[]>(Prisma.sql`
       UPDATE "Outbox" SET status = 'SENDING', "lockedAt" = ${now}, attempts = attempts + 1
       WHERE id IN (

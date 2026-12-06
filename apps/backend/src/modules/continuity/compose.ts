@@ -28,6 +28,8 @@ export interface ContinuityWiring {
   log: Logger;
   resolver?: TxtResolver;
   hook?: ActivationHook;
+  /** Maintenance / mode sécurisé : suspend la remise des e-mails. */
+  paused?: () => Promise<boolean>;
 }
 
 /** Assemblage commun au serveur HTTP et au worker : mêmes services, mêmes contrôles d'isolation. */
@@ -45,6 +47,7 @@ export function composeContinuity(w: ContinuityWiring) {
     w.audit,
     w.publicUrl,
     w.log,
+    w.paused,
   );
   const continuity = new ContinuityService(
     w.db,

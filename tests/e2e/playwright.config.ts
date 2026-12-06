@@ -47,12 +47,12 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      testIgnore: /(auth|folders|continuity|referents|agents|recipes)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents|agents|recipes|system)\..*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'mobile',
-      testIgnore: /(auth|folders|continuity|referents|agents|recipes)\..*\.spec\.ts/,
+      testIgnore: /(auth|folders|continuity|referents|agents|recipes|system)\..*\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     // Parcours d'authentification réels : état partagé (base de test) → fichiers sérialisés.
@@ -94,6 +94,13 @@ export default defineConfig({
       name: 'recipes',
       testMatch: /recipes\..*\.spec\.ts/,
       dependencies: ['agents'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // Lot 8 : même base de test → exécuté après les recettes, jamais en parallèle.
+    {
+      name: 'system',
+      testMatch: /system\..*\.spec\.ts/,
+      dependencies: ['recipes'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],

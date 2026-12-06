@@ -27,6 +27,7 @@ export async function startAgentListener(
     tls: await rt.tls(),
     logLevel: 'silent',
     enrollRateLimit: opts.enrollRateLimit ?? 1000,
+    blocked: () => app.systemRuntime.system.safeMode(),
   });
   await server.listen({ host: '127.0.0.1', port: 0 });
   const port = (server.server.address() as AddressInfo).port;

@@ -129,7 +129,7 @@ describe('enrôlement', () => {
     expect(cert.subject).toBe(`CN=${created.agent.id}`);
     // Le certificat client n'est jamais une autorité : la console impose les usages, pas la demande.
     expect(cert.ca).toBe(false);
-    const days = (new Date(cert.validTo).getTime() - Date.now()) / 86_400_000;
+    const days = (new Date(cert.validTo).getTime() - clock.now().getTime()) / 86_400_000;
     expect(days).toBeGreaterThan(89);
     expect(days).toBeLessThan(91);
     const view = json<AgentView>(await admin.call('GET', `/api/v1/agents/${created.agent.id}`));

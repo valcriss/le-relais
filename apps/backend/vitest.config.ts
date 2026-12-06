@@ -23,7 +23,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/server.ts', 'src/worker.ts', 'src/generated/**'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/server.ts',
+        'src/worker.ts',
+        'src/cli.ts',
+        'src/generated/**',
+      ],
       // Seuils globaux (AGENTS.md) ; modules critiques (auth/tokens) à 100 %.
       thresholds: {
         lines: 85,
@@ -56,6 +62,11 @@ export default defineConfig({
         'src/modules/recipes/application/share.service.ts': { lines: 100, branches: 100 },
         'src/modules/recipes/application/recipe.service.ts': { lines: 100, branches: 100 },
         'src/modules/recipes/application/archive.service.ts': { lines: 100, branches: 100 },
+        // Sauvegardes : format, chiffrement et rétention (100 %) ; services et CLI : seuils relevés au niveau mesuré (lot 8).
+        'src/modules/system/domain/**': { lines: 100, branches: 100 },
+        'src/modules/system/presentation/cli.ts': { lines: 100, branches: 95 },
+        'src/modules/system/application/backup.service.ts': { lines: 90, branches: 75 },
+        'src/modules/system/application/system.service.ts': { lines: 90, branches: 78 },
       },
     },
   },

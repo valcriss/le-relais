@@ -14,3 +14,6 @@ Version console/agents, compatibilité, changelog, détection facultative versio
 
 ## Implémentation : santé des agents (lot 6)
 Chaque agent publie toutes les 30 s version, version de protocole, ressources déclarées (disponibilité, espace libre) et indicateurs de santé ; la console affiche **En attente d'enrôlement / En ligne / Hors ligne (90 s sans battement) / Révoqué**, signale une version incompatible et date l'expiration du certificat. Le conteneur de l'agent expose un `HEALTHCHECK` fondé sur un témoin local écrit à chaque battement accepté. Alertes sur agents hors ligne, inventaire Docker et supervision globale : lots 7 et 8.
+
+## Implémentation (lot 8, ADR 0021 proposé)
+Livré : `/health/live` et `/health/ready` (publics, minimaux), `GET /api/v1/system/status` (session complète : base, mode, scheduler, SMTP, délivrabilité, plan, agents, certificats, stockage, sauvegardes, copie indépendante), `/metrics` Prometheus (jeton `RELAIS_METRICS_TOKEN`, 404 sinon), mode maintenance (page Système et `relais maintenance on|off`) et mode sécurisé. **Non livré** : alertes externes (e-mail, webhook, ntfy, Gotify), centre de notifications, indicateur de préparation, fraîcheur des données, supervision du scheduler par un service indépendant (le dernier passage est exposé, pas poussé).

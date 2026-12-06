@@ -742,3 +742,20 @@ model ShareLink {
 
   @@index([archiveId])
 }
+
+/// État technique unique de la console : maintenance, mode sécurisé après restauration, clé et réglages de sauvegarde.
+/// Exclue des sauvegardes (propre à l'installation qui la porte).
+model SystemState {
+  id              String    @id @default("system")
+  maintenanceAt   DateTime?
+  safeModeAt      DateTime?
+  backupKeySealed String?
+  autoBackup      Boolean   @default(false)
+  autoEveryHours  Int       @default(24)
+  keepDaily       Int       @default(7)
+  keepWeekly      Int       @default(4)
+  keepMonthly     Int       @default(6)
+  lastAutoAt      DateTime?
+  schedulerSeenAt DateTime?
+  updatedAt       DateTime  @default(now()) @updatedAt
+}

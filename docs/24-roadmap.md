@@ -12,7 +12,7 @@ Ordre de développement proposé, sans estimation calendaire. Chaque lot compren
 | 5 Référents | Liens, OTP ciblé, dashboard, tâches, exports documentaires | Parcours et refus API, révocation |
 | 6 Agents | Go Docker/binaire, enrôlement, mTLS, sources, galerie, santé | Politique locale et tests réels isolés (**livré** ; inventaire Docker et opérations : lot 7) |
 | 7 Recettes | Éditeur, opérations, jobs, archives, destinations, planification | Export/restauration fixture, finalisation et partage sûrs (**tranche livrée** : fichiers + commandes, archives locales, partage ; voir ADR 0020 pour les points ouverts) |
-| 8 Pérennité | Backup/restore, CLI, supervision, maintenance, récupération | Restauration complète hors serveur initial |
+| 8 Pérennité | Backup/restore, CLI, supervision, maintenance, récupération | Restauration complète hors serveur initial (**tranche livrée** : sauvegarde locale chiffrée, restauration sûre testée sur base vidée et autres dossiers, CLI, santé, maintenance ; ADR 0021 pour les points ouverts : destinations distantes, alertes, récupération hors ligne) |
 | 9 Qualification | Sécurité, résilience, accessibilité, restauration et exercice | CI verte, vérifications réelles admin, aucune fuite |
 
 ## Décisions d'implémentation ouvertes

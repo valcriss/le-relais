@@ -7,6 +7,7 @@ import { AuditService } from './modules/identity/application/audit.service.js';
 import { composeDirectory } from './modules/referents/compose.js';
 import { composeContinuity } from './modules/continuity/compose.js';
 import { disabledCourier, smtpCourier } from './modules/continuity/infrastructure/courier.js';
+import { SystemService } from './modules/system/application/system.service.js';
 import { systemClock } from './shared/clock.js';
 import { loadKeyring } from './shared/keyring.js';
 
@@ -21,6 +22,7 @@ const log = {
 const audit = new AuditService(db, systemClock);
 const keyring = loadKeyring(config.masterKeyFile);
 const shared = composeDirectory({ db, clock: systemClock, keyring, audit });
+const lazy: { system?: SystemService } = {};
 const { continuity, delivery } = composeContinuity({
   db,
   clock: systemClock,
@@ -33,13 +35,16 @@ const { continuity, delivery } = composeContinuity({
   smtpUrl: config.smtpUrl,
   mailFrom: config.mailFrom,
   log,
+  paused: async () => (await lazy.system?.restricted()) ?? false,
 });
+lazy.system = new SystemService(db, systemClock, keyring, audit, continuity);
 
 let running = false;
 async function cycle(): Promise<void> {
   if (running) return;
   running = true;
   try {
+    await lazy.system?.touchScheduler();
     const tick = await continuity.tick();
     const report = await delivery.deliverDue();
     log.info({ tick: tick.action, ...report }, 'passage du worker');

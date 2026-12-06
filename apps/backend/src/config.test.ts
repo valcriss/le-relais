@@ -36,7 +36,19 @@ describe('loadConfig', () => {
       agentPort: 8443,
       agentUrl: 'https://relais.exemple.test:8443',
       agentHosts: ['relais.exemple.test'],
+      backupDir: '/var/lib/relais/backups',
+      metricsToken: undefined,
     });
+  });
+
+  it('configure les sauvegardes et le jeton des métriques', () => {
+    const token = 'jeton-de-metriques-assez-long-1234';
+    expect(
+      loadConfig({ ...base, RELAIS_BACKUP_DIR: '/data/sauvegardes', RELAIS_METRICS_TOKEN: token }),
+    ).toMatchObject({ backupDir: '/data/sauvegardes', metricsToken: token });
+    expect(() => loadConfig({ ...base, RELAIS_METRICS_TOKEN: 'court' })).toThrow(
+      'RELAIS_METRICS_TOKEN invalide',
+    );
   });
 
   it('configure l’écoute des agents', () => {

@@ -33,6 +33,10 @@ export interface Config {
   agentUrl: string;
   /** Noms (DNS ou IP) inscrits au certificat serveur de l'écoute des agents. */
   agentHosts: string[];
+  /** Répertoire des sauvegardes chiffrées (volume dédié, distinct des documents). */
+  backupDir: string;
+  /** Jeton d'accès de /metrics (supervision) ; absent = point d'accès désactivé. */
+  metricsToken: string | undefined;
 }
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
@@ -114,6 +118,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     env['RELAIS_SMTP_URL_FILE'] || env['RELAIS_SMTP_URL']
       ? fromEnvOrFile(env, 'RELAIS_SMTP_URL')
       : undefined;
+  const metricsToken =
+    env['RELAIS_METRICS_TOKEN_FILE'] || env['RELAIS_METRICS_TOKEN']
+      ? fromEnvOrFile(env, 'RELAIS_METRICS_TOKEN')
+      : undefined;
+  if (metricsToken !== undefined && metricsToken.length < 24) {
+    throw new Error('RELAIS_METRICS_TOKEN invalide (24 caractères minimum)');
+  }
   return {
     host: env['HOST'] ?? '0.0.0.0',
     port,
@@ -138,5 +149,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     agentPort,
     agentUrl,
     agentHosts,
+    backupDir: env['RELAIS_BACKUP_DIR'] || '/var/lib/relais/backups',
+    metricsToken,
   };
 }
