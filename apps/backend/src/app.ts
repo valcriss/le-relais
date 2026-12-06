@@ -40,6 +40,8 @@ import { ProcedureService } from './modules/folders/application/procedure.servic
 import { FileStore } from './modules/folders/infrastructure/file-store.js';
 import { registerFolderRoutes } from './modules/folders/presentation/routes.js';
 import { composeContinuity } from './modules/continuity/compose.js';
+import { composeSystem, type SystemRuntime } from './modules/system/compose.js';
+import { registerSystemRoutes } from './modules/system/presentation/routes.js';
 import { type ReferentDirectory } from './modules/continuity/application/ports.js';
 import type { TxtResolver } from './modules/continuity/application/notification.service.js';
 import {
@@ -63,6 +65,8 @@ declare module 'fastify' {
     agentsRuntime: AgentsRuntime;
     /** Recettes, exécutions et archives (lot 7) : le planificateur du processus console les réutilise. */
     recipesRuntime: RecipesRuntime;
+    /** Sauvegardes, supervision et maintenance (lot 8) : le serveur et la CLI les réutilisent. */
+    systemRuntime: SystemRuntime;
   }
 }
 
@@ -226,6 +230,10 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     deps.courier ??
     (config.smtpUrl ? smtpCourier(config.smtpUrl, config.mailFrom) : disabledCourier);
   const shared = composeDirectory({ db: deps.db, clock, keyring: deps.keyring, audit });
+  // Maintenance ou mode sécurisé : suspend e-mails, référents, partages et recettes (système créé plus bas).
+  const lazy: { system?: SystemRuntime } = {};
+  const restricted = async (): Promise<boolean> =>
+    (await lazy.system?.system.restricted()) ?? false;
   const continuity = composeContinuity({
     db: deps.db,
     clock,
@@ -238,6 +246,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     smtpUrl: config.smtpUrl,
     mailFrom: config.mailFrom,
     log: app.log,
+    paused: restricted,
     ...(deps.resolver ? { resolver: deps.resolver } : {}),
   });
   registerContinuityRoutes(app, {
@@ -257,7 +266,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
       keyring: deps.keyring,
       courier,
       audit,
-      lockedDown: () => lockdown.isActive(),
+      lockedDown: async () => (await lockdown.isActive()) || (await restricted()),
       maxExportBytes: config.maxExportBytes,
     },
     folderServices,
@@ -299,7 +308,7 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     agents: agentsRuntime.agents,
     broker: agentsRuntime.broker,
     publicOrigin: origin,
-    lockedDown: () => lockdown.isActive(),
+    lockedDown: async () => (await lockdown.isActive()) || (await restricted()),
     ...(deps.ops ? { ops: deps.ops } : {}),
   });
   app.decorate('recipesRuntime', recipesRuntime);
@@ -308,6 +317,31 @@ export async function buildApp(config: Config, deps: AppDeps): Promise<FastifyIn
     archives: recipesRuntime.archives,
     shares: recipesRuntime.shares,
     publicRateLimit: config.authRateLimit,
+    sessions,
+    cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
+    publicOrigin: origin,
+  });
+  const systemRuntime = composeSystem({
+    db: deps.db,
+    clock,
+    keyring: deps.keyring,
+    audit,
+    continuity: continuity.continuity,
+    version: config.version,
+    storageDir: config.storageDir,
+    backupDir: config.backupDir,
+    schedulerIntervalSeconds: config.schedulerIntervalSeconds,
+    smtpConfigured: !!config.smtpUrl,
+    agentStatus: (a) => agentsRuntime.agents.statusOf(a),
+  });
+  lazy.system = systemRuntime;
+  app.decorate('systemRuntime', systemRuntime);
+  registerSystemRoutes(app, {
+    system: systemRuntime.system,
+    backups: systemRuntime.backups,
+    health: systemRuntime.health,
+    backupDir: config.backupDir,
+    metricsToken: config.metricsToken,
     sessions,
     cookieName: config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_PLAIN,
     publicOrigin: origin,

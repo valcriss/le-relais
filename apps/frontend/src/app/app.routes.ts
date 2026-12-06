@@ -22,6 +22,7 @@ const ADMIN_REAL_NAV: NavItem[] = [
   { label: 'Continuité', link: '/continuite', icon: 'clock' },
   { label: 'Notifications', link: '/notifications', icon: 'mail' },
   { label: 'Simulations', link: '/simulations', icon: 'refresh-cw' },
+  { label: 'Système', link: '/systeme', icon: 'activity' },
   { label: 'Sécurité', link: '/securite', icon: 'shield-check' },
   { label: 'Déconnexion', link: '/deconnexion', icon: 'log-out' },
 ];
@@ -120,6 +121,11 @@ export const routes: Routes = [
         title: 'Simulations — Le Relais',
         loadComponent: () =>
           import('./features/continuity/simulations.page').then((m) => m.SimulationsPage),
+      },
+      {
+        path: 'systeme',
+        title: 'Système — Le Relais',
+        loadComponent: () => import('./features/system/system.page').then((m) => m.SystemPage),
       },
       {
         path: 'securite',

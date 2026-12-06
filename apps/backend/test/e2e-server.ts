@@ -5,6 +5,7 @@
  */
 import { execSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
@@ -66,6 +67,8 @@ const config: Config = {
   apiRateLimit: 100_000,
   schedulerIntervalSeconds: 300,
   storageDir: join(tmpdir(), 'relais-e2e-files'),
+  backupDir: join(tmpdir(), 'relais-e2e-backups'),
+  metricsToken: undefined,
   maxUploadBytes: 5 * 1024 * 1024,
   maxExportBytes: 20 * 1024 * 1024,
   agentPort,
@@ -108,6 +111,7 @@ async function startAgentServer(): Promise<void> {
     tls: await app.agentsRuntime.tls(),
     logLevel: 'warn',
     enrollRateLimit: 1000,
+    blocked: () => app.systemRuntime.system.safeMode(),
   });
   await agentServer.listen({ host: '127.0.0.1', port: agentPort });
 }
@@ -118,8 +122,10 @@ app.post('/__e2e/tick', async () => {
 });
 app.post('/__e2e/reset', async () => {
   await db.$executeRawUnsafe(
-    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority","Destination","Recipe","Job","Archive","ShareLink" CASCADE',
+    'TRUNCATE "Session","RecoveryCode","Passkey","LoginEvent","Owner","AuditEvent","Folder","TrustedUser","Contact","ContinuitySettings","Activation","ConfirmationToken","NotificationTemplate","Outbox","TestAddress","Simulation","Agent","AgentAuthority","Destination","Recipe","Job","Archive","ShareLink","SystemState" CASCADE',
   );
+  // Les sauvegardes sont des fichiers : elles ne suivent pas le TRUNCATE.
+  await rm(config.backupDir, { recursive: true, force: true });
   clock.offsetMs = 0;
   await startAgentServer();
   return { ok: true };

@@ -11,3 +11,8 @@ Assistant initial protégé SETUP_TOKEN : nouvelle installation ou restauration,
 
 ## Export documentaire indépendant
 HTML, PDF, Markdown, JSON, ZIP ; lisible hors application après déchiffrement, exclusion secrets/identifiants/liens. ACL respectées pour export référent. Test restauration complète dans Compose éphémère, vérification Playwright, mauvaise clé, corruption, migration, documents/ACL/agents, ancien plan, zéro email réel. Test périodique de restauration distinct de contrôle hash.
+
+## Implémentation (lot 8, ADR 0021 proposé)
+Livré : archive locale chiffrée `.rlb` (AES-256-GCM par blocs, clé de sauvegarde indépendante, ni clé principale ni clé de sauvegarde dans le fichier), CLI `relais backup create|list|verify|restore|decrypt` (restauration console arrêtée, `--dry-run`, `--replace` avec sauvegarde `pre-restore`, `--yes`), restauration atomique en **mode sécurisé** (aucun e-mail, sessions non restaurées, agents et référents bloqués jusqu'à validation par l'administrateur), sauvegarde automatique et rétention quotidienne/hebdomadaire/mensuelle, page « Système ». Format : `manifest.json`, `checksums.sha256`, `database/<Table>.ndjson`, `storage/<uuid>.enc`, `README.md` (sans `pg_dump` ni fichiers de déploiement).
+
+**Non livré** : destinations S3/Rclone/SFTP et copie indépendante, `export-documentation`, restauration depuis l'assistant d'installation, suivi des tests de restauration périodiques, récupération hors ligne, registre de révocations, migration d'une sauvegarde ancienne (schéma identique exigé).

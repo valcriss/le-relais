@@ -22,6 +22,7 @@ const agentServer =
         tls: await app.agentsRuntime.tls(),
         logLevel: config.logLevel,
         enrollRateLimit: config.authRateLimit,
+        blocked: () => app.systemRuntime.system.safeMode(),
       })
     : null;
 
@@ -38,6 +39,13 @@ const scheduler = setInterval(() => {
       app.log.warn(
         { error: e instanceof Error ? e.message : 'erreur' },
         'passage des recettes en échec',
+      ),
+    )
+    .then(() => app.systemRuntime.backups.tick())
+    .catch((e: unknown) =>
+      app.log.warn(
+        { error: e instanceof Error ? e.message : 'erreur' },
+        'sauvegarde automatique en échec',
       ),
     )
     .finally(() => (ticking = false));

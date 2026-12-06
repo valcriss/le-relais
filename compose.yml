@@ -34,6 +34,10 @@ services:
       RELAIS_SETUP_TOKEN_FILE: /run/secrets/setup_token
       # Documents internes chiffrés (volume relais-files, à inclure dans les sauvegardes avec la base).
       RELAIS_STORAGE_DIR: /var/lib/relais/files
+      # Sauvegardes chiffrées .rlb (volume relais-backups) : copier régulièrement hors du serveur.
+      RELAIS_BACKUP_DIR: /var/lib/relais/backups
+      # Jeton de /metrics (24 caractères minimum, fichier de secret) ; absent = /metrics désactivé.
+      RELAIS_METRICS_TOKEN_FILE: ${RELAIS_METRICS_TOKEN_FILE:-}
       RELAIS_MAX_UPLOAD_MB: ${RELAIS_MAX_UPLOAD_MB:-100}
       # Export documentaire des personnes de confiance (Mo, 1 à 2048).
       RELAIS_MAX_EXPORT_MB: ${RELAIS_MAX_EXPORT_MB:-256}
@@ -47,7 +51,7 @@ services:
       RELAIS_AGENT_URL: ${RELAIS_AGENT_URL:-}
       RELAIS_AGENT_HOSTS: ${RELAIS_AGENT_HOSTS:-}
     secrets: [database_url, master_key, setup_token]
-    volumes: [relais-files:/var/lib/relais/files]
+    volumes: [relais-files:/var/lib/relais/files, relais-backups:/var/lib/relais/backups]
     # Port des agents : à restreindre par pare-feu/VPN aux serveurs gérés (jamais exposé à Internet sans filtrage).
     ports: ['${RELAIS_AGENT_PORT:-8443}:${RELAIS_AGENT_PORT:-8443}']
     depends_on:
@@ -94,6 +98,7 @@ networks:
 volumes:
   postgres-data: {}
   relais-files: {}
+  relais-backups: {}
 
 secrets:
   postgres_password:

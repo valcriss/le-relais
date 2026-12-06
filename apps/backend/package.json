@@ -9,6 +9,7 @@
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "test": "prisma generate && vitest run",
     "test:coverage": "prisma generate && vitest run --coverage",
+    "relais": "tsx src/cli.ts",
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy"
   },

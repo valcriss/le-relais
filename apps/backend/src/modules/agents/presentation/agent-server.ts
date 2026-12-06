@@ -27,6 +27,8 @@ export interface AgentServerDeps {
   logLevel: string;
   /** Requêtes d'enrôlement par minute et par adresse (jeton à usage unique, mais on limite le bruit). */
   enrollRateLimit: number;
+  /** Mode sécurisé après restauration : aucun ordre ni battement n'est accepté (réponse 503). */
+  blocked: () => Promise<boolean>;
 }
 
 /** Attente maximale d'un long-polling (le client reboucle aussitôt). */
@@ -113,6 +115,9 @@ ${d.tls.caCertPem.trim()}
     if (!socket.authorized) throw unauthorized();
     // Certificat validé par TLS contre NOTRE autorité (`authorized`) : son empreinte identifie l'agent.
     req.agent = await d.agents.authenticate(socket.getPeerCertificate(false).raw);
+    if (await d.blocked()) {
+      throw new AppError(503, 'safe_mode', 'Console en mode sécurisé : reprise après validation.');
+    }
   };
   // Posé par `asAgent` (onRequest) : toute route protégée le déclare, sinon elle refuse par défaut (401).
   const agentOf = (req: FastifyRequest): AuthedAgent => req.agent!;

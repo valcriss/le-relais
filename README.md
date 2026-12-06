@@ -2,7 +2,7 @@
 
 Préparer demain, protéger ses proches.
 
-Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications, le socle (lots 0 et 1) et la **sécurité d'accès du lot 2** (installation, MFA, Passkeys, sessions, centre de sécurité), les **dossiers du lot 3** la **continuité du lot 4** (plan, relances, e-mails, test de délivrabilité, simulation isolée), les **personnes de confiance du lot 5** (liens d'accès, démarches, export) et les **agents du lot 6** (agent Go, enrôlement mTLS, sources de fichiers en lecture seule, galerie, santé) et les **recettes du lot 7** (sauvegardes de fichiers et de commandes préautorisées, archives chiffrées, destinations locales, partage temporaire). Docker, S3/Rclone/SFTP et l'accès référent aux recettes ne sont pas encore implémentés.
+Application personnelle de continuité numérique et opérationnelle. Ce dépôt contient les spécifications, le socle (lots 0 et 1) et la **sécurité d'accès du lot 2** (installation, MFA, Passkeys, sessions, centre de sécurité), les **dossiers du lot 3** la **continuité du lot 4** (plan, relances, e-mails, test de délivrabilité, simulation isolée), les **personnes de confiance du lot 5** (liens d'accès, démarches, export) et les **agents du lot 6** (agent Go, enrôlement mTLS, sources de fichiers en lecture seule, galerie, santé) et les **recettes du lot 7** (sauvegardes de fichiers et de commandes préautorisées, archives chiffrées, destinations locales, partage temporaire) et la **pérennité du lot 8** (sauvegarde locale chiffrée de la console, restauration en mode sécurisé, CLI `relais`, santé et maintenance). Docker, S3/Rclone/SFTP, les alertes externes, la récupération hors ligne de l'accès administrateur et l'accès référent aux recettes ne sont pas encore implémentés.
 
 Commencer par [project.md](project.md), puis [AGENTS.md](AGENTS.md) et [la roadmap](docs/24-roadmap.md). Les documents numérotés constituent les spécifications de référence.
 
@@ -39,3 +39,17 @@ Les tests d'intégration et E2E n'envoient jamais d'e-mail ailleurs que vers Mai
 `test-restore` échoue volontairement tant que la sauvegarde/restauration (lot 8) n'existe pas. Les schémas OpenAPI restent à produire.
 
 Ne jamais intégrer de véritables coordonnées, identifiants, clés ou données clients au dépôt. Utiliser des exemples fictifs. L'exploitation réelle exige une qualification de sécurité, un test de restauration et une vérification des emails.
+
+## Sauvegarde et restauration de la console (lot 8)
+Variables : `RELAIS_BACKUP_DIR` (volume `relais-backups`), `RELAIS_METRICS_TOKEN(_FILE)`. Page **Système** (santé, maintenance, sauvegardes) puis, sur le serveur :
+
+```sh
+docker compose run --rm backend node dist/cli.js backup create
+docker compose run --rm backend node dist/cli.js backup list
+docker compose run --rm backend node dist/cli.js backup verify <fichier.rlb>
+# Restauration : console arrêtée, clé de sauvegarde dans un FICHIER, clé principale d'origine
+docker compose run --rm backend node dist/cli.js backup restore <fichier.rlb> --key-file <clé> --dry-run
+docker compose run --rm backend node dist/cli.js backup restore <fichier.rlb> --key-file <clé> --yes [--replace]
+```
+
+La clé de sauvegarde (page Système, ré-authentification) et la clé principale ne sont **jamais** dans la sauvegarde : conservez-les, ainsi qu'une copie des fichiers `.rlb`, **hors du serveur**. Après restauration, la console démarre en **mode sécurisé** ; reconnectez-vous puis validez la reprise. Voir l'[ADR 0021](docs/adr/0021-sauvegardes-supervision-maintenance.md) et [docs/15](docs/15-backup-restore.md).

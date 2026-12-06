@@ -15,7 +15,7 @@
 | Plus aucun facteur utilisable (TOTP, Passkeys, codes) | Procédure hors ligne ci-dessous. |
 | Changement de domaine ou de RP ID (restauration ailleurs) | Les Passkeys deviennent inutilisables : procédure hors ligne, puis réenrôlement. |
 
-## Procédure hors ligne proposée (à implémenter au lot 8, à tester)
+## Procédure hors ligne proposée (**non implémentée au lot 8** : l'autorité habilitée reste à décider ; à tester)
 1. **Matériel conservé hors ligne** (enveloppe scellée, coffre physique, personne de confiance désignée par le propriétaire — à décider) : dix codes de secours imprimés lors de l'installation, copie de la clé principale (`master_key`) et du jeton d'installation, procédure imprimée.
 2. L'opérateur (le propriétaire lui-même, ou l'autorité qu'il aura désignée) accède **au serveur d'exploitation** et non à la console.
 3. Sauvegarde de la base, arrêt du backend, puis exécution d'une commande de maintenance locale (nom indicatif `relais-admin recovery reopen-setup`) qui, **après confirmation interactive** sur le serveur : révoque toutes les sessions, supprime TOTP, Passkeys et codes de secours du propriétaire, **conserve** ses données, journalise l'opération (audit, sans secret) et rouvre l'assistant protégé par un **nouveau** `SETUP_TOKEN`.
